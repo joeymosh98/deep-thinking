@@ -1,27 +1,136 @@
+@import url('https://api.fontshare.com/v2/css?f[]=satoshi@300,400,500,700,900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ─── Base ─── */
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: 'Satoshi', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
+    Helvetica, Arial, sans-serif;
+  background: #FCF6FE;
 }
 
+/* ─── Keyframes ─── */
+
+@keyframes gradient-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 200% 50%;
+  }
+}
+
+@keyframes background-mesh {
+  0%,
+  100% {
+    background-position: 0% 50%, 100% 50%, 50% 0%, 50% 100%;
+  }
+  25% {
+    background-position: 50% 0%, 0% 100%, 100% 50%, 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%, 50% 0%, 0% 100%, 100% 0%;
+  }
+  75% {
+    background-position: 0% 100%, 100% 50%, 50% 100%, 50% 0%;
+  }
+}
+
+@keyframes cursor-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pulse-glow {
+  0%,
+  100% {
+    box-shadow: 0 0 8px 2px rgba(185, 0, 255, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 20px 6px rgba(185, 0, 255, 0.5);
+  }
+}
+
+/* ─── Utility Classes ─── */
+
 @layer utilities {
-  .text-balance {
-    text-wrap: balance;
+  .gradient-text {
+    background: linear-gradient(
+      90deg,
+      #FFC700,
+      #B900FF,
+      #832EC5,
+      #FFC700
+    );
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: gradient-shimmer 8s linear infinite;
+  }
+
+  .bg-mesh {
+    background-image: radial-gradient(
+        ellipse 80% 60% at 20% 30%,
+        #F3D5FC 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 60% 80% at 80% 20%,
+        #FCF6FE 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 70% 50% at 60% 80%,
+        #F3D5FC 0%,
+        transparent 70%
+      ),
+      radial-gradient(
+        ellipse 50% 70% at 10% 70%,
+        #FCF6FE 0%,
+        transparent 70%
+      );
+    background-size: 200% 200%, 200% 200%, 200% 200%, 200% 200%;
+    animation: background-mesh 20s ease-in-out infinite;
+  }
+
+  .typewriter-cursor {
+    animation: cursor-blink 0.8s step-end infinite;
+  }
+
+  .skeleton {
+    background: linear-gradient(
+      90deg,
+      #FCF6FE 25%,
+      #F3D5FC 50%,
+      #FCF6FE 75%
+    );
+    background-size: 400% 100%;
+    animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  }
+
+  .pulse-glow {
+    animation: pulse-glow 2s ease-in-out infinite;
   }
 }

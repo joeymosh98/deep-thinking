@@ -8,9 +8,17 @@ const config: Config = {
   ],
   theme: {
     extend: {
+      fontFamily: {
+        sans: ['Satoshi', 'system-ui', '-apple-system', 'sans-serif'],
+      },
       colors: {
-        background: "var(--background)",
-        foreground: "var(--foreground)",
+        purple: {
+          900: '#38085E',
+          500: '#832EC5',
+          400: '#AB5DDC',
+          100: '#F3D5FC',
+          50: '#FCF6FE',
+        },
       },
     },
   },
