@@ -18,16 +18,6 @@ export default function TypewriterQuestion() {
   const [questionIndex, setQuestionIndex] = useState(0);
   const [displayedText, setDisplayedText] = useState("");
   const [isVisible, setIsVisible] = useState(true);
-  const [cursorVisible, setCursorVisible] = useState(true);
-
-  // Blinking cursor
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCursorVisible((v) => !v);
-    }, 500);
-    return () => clearInterval(interval);
-  }, []);
-
   const currentQuestion = questions[questionIndex];
 
   const startNextQuestion = useCallback(() => {
@@ -72,8 +62,7 @@ export default function TypewriterQuestion() {
       >
         {displayedText}
         <span
-          className="inline-block w-[3px] h-[0.85em] bg-[#832EC5] ml-1 align-middle rounded-sm"
-          style={{ opacity: cursorVisible ? 1 : 0 }}
+          className="typewriter-cursor inline-block w-[3px] h-[0.85em] bg-[#832EC5] ml-1 align-middle rounded-sm"
         />
       </h1>
     </div>

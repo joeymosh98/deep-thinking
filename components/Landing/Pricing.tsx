@@ -36,7 +36,7 @@ export default function Pricing() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 max-w-5xl mx-auto items-start">
         {/* FREE */}
         <motion.div
-          className="border-2 border-[#832EC5] rounded-2xl p-8 bg-white shadow-lg shadow-[#832EC5]/10 relative md:scale-105 md:z-10 hover:-translate-y-1 transition-transform duration-300"
+          className="border border-[#E0DEEE] rounded-2xl p-8 bg-white relative hover:-translate-y-1 transition-transform duration-300"
           variants={cardVariants}
           custom={0}
           initial="hidden"
@@ -63,13 +63,13 @@ export default function Pricing() {
             ))}
           </ul>
           <button className="w-full py-3 rounded-full bg-[#832EC5] text-white font-medium hover:brightness-110 transition-all duration-300 mt-6">
-            Start creating free
+            Start creating — it&apos;s free
           </button>
         </motion.div>
 
         {/* EDUCATOR */}
         <motion.div
-          className="border border-[#E0DEEE] rounded-2xl p-8 bg-white relative hover:-translate-y-1 transition-transform duration-300"
+          className="border-2 border-[#832EC5] rounded-2xl p-8 bg-white shadow-lg shadow-[#832EC5]/10 relative md:scale-105 md:z-10 hover:-translate-y-1 transition-transform duration-300"
           variants={cardVariants}
           custom={1}
           initial="hidden"

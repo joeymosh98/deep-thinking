@@ -62,6 +62,25 @@ body {
   }
 }
 
+@keyframes rainbow-border {
+  0% {
+    border-color: #FFC700;
+    box-shadow: 0 0 16px 2px rgba(255, 199, 0, 0.35);
+  }
+  33% {
+    border-color: #B900FF;
+    box-shadow: 0 0 16px 2px rgba(185, 0, 255, 0.35);
+  }
+  66% {
+    border-color: #832EC5;
+    box-shadow: 0 0 16px 2px rgba(131, 46, 197, 0.35);
+  }
+  100% {
+    border-color: #FFC700;
+    box-shadow: 0 0 16px 2px rgba(255, 199, 0, 0.35);
+  }
+}
+
 @keyframes pulse-glow {
   0%,
   100% {
@@ -70,6 +89,29 @@ body {
   50% {
     box-shadow: 0 0 20px 6px rgba(185, 0, 255, 0.5);
   }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* ─── Focus Visible ─── */
+
+*:focus-visible {
+  outline: 2px solid #832EC5;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid #832EC5;
+  outline-offset: 2px;
 }
 
 /* ─── Utility Classes ─── */
@@ -88,6 +130,8 @@ body {
     background-clip: text;
     -webkit-text-fill-color: transparent;
     animation: gradient-shimmer 8s linear infinite;
+    display: inline-block;
+    overflow: visible;
   }
 
   .bg-mesh {
@@ -112,7 +156,7 @@ body {
         transparent 70%
       );
     background-size: 200% 200%, 200% 200%, 200% 200%, 200% 200%;
-    animation: background-mesh 20s ease-in-out infinite;
+    animation: background-mesh 13s ease-in-out infinite;
   }
 
   .typewriter-cursor {
@@ -132,5 +176,19 @@ body {
 
   .pulse-glow {
     animation: pulse-glow 2s ease-in-out infinite;
+  }
+
+  .rainbow-border {
+    animation: rainbow-border 1.5s ease-in-out forwards;
+  }
+
+  @keyframes spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .animate-spin {
+    animation: spin 0.8s linear infinite;
   }
 }

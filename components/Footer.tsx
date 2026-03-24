@@ -6,7 +6,7 @@ export default function Footer() {
           {/* Wordmark */}
           <a href="/" className="text-xl font-bold select-none">
             <span className="text-white">tutero</span>
-            <span className="text-[#AB5DDC]">.studio</span>
+            <span className="text-[#AB5DDC]">.ai</span>
           </a>
 
           {/* Links */}
