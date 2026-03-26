@@ -1,6 +1,6 @@
 export type PushState = "pushing" | "done" | "error";
 
-export type SectionId = "overview" | "metrics" | "brand" | "social" | "reddit" | "ads" | "landing" | "seo" | "blog" | "automations" | "workflows";
+export type SectionId = "overview" | "metrics" | "brand" | "social" | "reddit" | "ads" | "landing" | "seo" | "blog" | "automations" | "workflows" | "employees";
 
 export type Ad = {
   number: string;
@@ -40,6 +40,11 @@ export type BlogArticle = {
   internalLinks: string[];
   cta: string;
   wordCount: string;
+};
+
+export type WrittenArticle = {
+  markdown: string;
+  writtenAt: string;
 };
 
 export type RedditStrategy = {
@@ -90,6 +95,32 @@ export type SeoTemplate = {
   subject: string;
   type: string;
   search: string;
+};
+
+export type CapabilityMode = {
+  name: string;
+  description: string;
+};
+
+export type Capability = {
+  name: string;
+  description: string;
+  status: "live" | "coming-soon";
+  modes: CapabilityMode[];
+  apiRoutes: { route: string; description: string }[];
+};
+
+export type Employee = {
+  name: string;
+  role: string;
+  type: "human" | "digital";
+  avatar?: string;
+  ownership: string[];
+  bio?: string;
+  // Digital employee details
+  model?: string;
+  capabilities?: Capability[];
+  systemPrompt?: string;
 };
 
 export type ColorPair = {
