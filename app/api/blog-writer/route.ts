@@ -162,7 +162,7 @@ export async function POST(req: NextRequest) {
 
     const userPrompt = buildUserPrompt(mode, body);
 
-    const maxTokens = mode === "write" ? 8192 : 4096;
+    const maxTokens = mode === "write" ? 16000 : 4096;
 
     const message = await anthropic.messages.create({
       model: NOVA_MODEL,

@@ -66,7 +66,7 @@ IMPORTANT:
 
     const message = await anthropic.messages.create({
       model: NOVA_MODEL,
-      max_tokens: 8192,
+      max_tokens: 16000,
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content: userPrompt }],
     });

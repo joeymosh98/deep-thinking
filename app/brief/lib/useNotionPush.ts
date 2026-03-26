@@ -64,6 +64,8 @@ export function useNotionPush<T>({
   const push = useCallback(
     async (item: T) => {
       const id = String(getId(item));
+      // Guard against double-click / concurrent calls
+      if (pushed[id] === "pushing" || pushed[id] === "done") return;
       setPushed((prev) => ({ ...prev, [id]: "pushing" }));
       try {
         const res = await fetch(apiRoute, {
@@ -81,7 +83,7 @@ export function useNotionPush<T>({
         setPushed((prev) => ({ ...prev, [id]: "error" }));
       }
     },
-    [apiRoute, getId, getPayload, onPushSuccess],
+    [apiRoute, getId, getPayload, onPushSuccess, pushed],
   );
 
   // Status of a specific item

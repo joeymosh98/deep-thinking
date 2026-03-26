@@ -13,8 +13,9 @@ export function stripLinks(md: string): string {
       // Keep image placeholders and generated images
       if (trimmedUrl === "image-placeholder") return match;
       if (trimmedUrl.startsWith("/blog-images/")) return match;
-      // Keep tutero.com internal links
+      // Keep tutero.com and tutero.ai internal links
       if (trimmedUrl.startsWith("https://tutero.com/")) return match;
+      if (trimmedUrl.startsWith("https://tutero.ai/")) return match;
       // Strip all other links — keep the anchor text only
       return text;
     }

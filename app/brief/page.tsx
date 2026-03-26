@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import React, { useState, useCallback } from "react";
 import { C } from "./lib/colors";
 import { useNotionPush } from "./lib/useNotionPush";
 import { useConceptAgent } from "./lib/useConceptAgent";
@@ -47,6 +47,30 @@ const navGroups: { label: string; sections: SectionId[] }[] = [
   { label: "Systems", sections: ["automations", "workflows"] },
   { label: "Team", sections: ["employees"] },
 ];
+
+/* ─── Error boundary (catches render errors per-section, prevents full-page crash) ─── */
+class SectionErrorBoundary extends React.Component<
+  { children: React.ReactNode; name: string },
+  { error: Error | null }
+> {
+  constructor(props: { children: React.ReactNode; name: string }) {
+    super(props);
+    this.state = { error: null };
+  }
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  render() {
+    if (this.state.error) {
+      return (
+        <div style={{ padding: 20, borderRadius: 8, background: "#FEF2F2", border: "1px solid #FECACA" }}>
+          <div style={{ fontSize: 13, fontWeight: 600, color: "#DC2626", marginBottom: 6 }}>{this.props.name} failed to render</div>
+          <div style={{ fontSize: 11, color: "#7F1D1D", marginBottom: 10 }}>{this.state.error.message}</div>
+          <button onClick={() => this.setState({ error: null })} style={{ fontSize: 11, fontWeight: 500, padding: "4px 12px", borderRadius: 5, background: C.purple500, color: "white", border: "none", cursor: "pointer", fontFamily: "inherit" }}>Retry</button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 /* ─── Stable extraPayload references (hoisted to avoid re-creating on every render) ─── */
 const AD_EXTRA_PAYLOAD = { contentType: "ad" } as const;
@@ -258,18 +282,18 @@ export default function ProjectBrief() {
         </div>
 
         {/* Sections — rendered with display toggling to preserve state across tab switches */}
-        <div style={{ display: activeSection === "overview" ? "block" : "none" }}><OverviewSection /></div>
-        <div style={{ display: activeSection === "metrics" ? "block" : "none" }}><MetricsSection /></div>
-        <div style={{ display: activeSection === "brand" ? "block" : "none" }}><BrandSection /></div>
-        <div style={{ display: activeSection === "social" ? "block" : "none" }}><SocialSection socialNotion={socialNotion} conceptAgent={conceptAgent} /></div>
-        <div style={{ display: activeSection === "reddit" ? "block" : "none" }}><RedditSection redditNotion={redditNotion} redditConceptAgent={redditConceptAgent} /></div>
-        <div style={{ display: activeSection === "ads" ? "block" : "none" }}><AdsSection adNotion={adNotion} adConceptAgent={adConceptAgent} /></div>
-        <div style={{ display: activeSection === "landing" ? "block" : "none" }}><LandingSection /></div>
-        <div style={{ display: activeSection === "seo" ? "block" : "none" }}><SeoSection /></div>
-        <div style={{ display: activeSection === "blog" ? "block" : "none" }}><BlogSection blogNotion={blogNotion} blogConceptAgent={blogConceptAgent} seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} writtenArticles={writtenArticles} writingArticle={writingArticle} writeError={writeError} onWriteArticle={writeArticle} /></div>
-        <div style={{ display: activeSection === "automations" ? "block" : "none" }}><AutomationsSection /></div>
-        <div style={{ display: activeSection === "workflows" ? "block" : "none" }}><WorkflowsSection seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} /></div>
-        <div style={{ display: activeSection === "employees" ? "block" : "none" }}><EmployeesSection /></div>
+        <div style={{ display: activeSection === "overview" ? "block" : "none" }}><SectionErrorBoundary name="Overview"><OverviewSection /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "metrics" ? "block" : "none" }}><SectionErrorBoundary name="Intelligence"><MetricsSection /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "brand" ? "block" : "none" }}><SectionErrorBoundary name="Brand System"><BrandSection /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "social" ? "block" : "none" }}><SectionErrorBoundary name="Organic Social"><SocialSection socialNotion={socialNotion} conceptAgent={conceptAgent} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "reddit" ? "block" : "none" }}><SectionErrorBoundary name="Reddit"><RedditSection redditNotion={redditNotion} redditConceptAgent={redditConceptAgent} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "ads" ? "block" : "none" }}><SectionErrorBoundary name="Ad Creative"><AdsSection adNotion={adNotion} adConceptAgent={adConceptAgent} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "landing" ? "block" : "none" }}><SectionErrorBoundary name="Landing Pages"><LandingSection /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "seo" ? "block" : "none" }}><SectionErrorBoundary name="SEO"><SeoSection /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "blog" ? "block" : "none" }}><SectionErrorBoundary name="Blog Content"><BlogSection blogNotion={blogNotion} blogConceptAgent={blogConceptAgent} seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} writtenArticles={writtenArticles} writingArticle={writingArticle} writeError={writeError} onWriteArticle={writeArticle} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "automations" ? "block" : "none" }}><SectionErrorBoundary name="Automations"><AutomationsSection /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "workflows" ? "block" : "none" }}><SectionErrorBoundary name="Workflows"><WorkflowsSection seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "employees" ? "block" : "none" }}><SectionErrorBoundary name="Employees"><EmployeesSection /></SectionErrorBoundary></div>
 
         {/* Footer */}
         <div style={{ marginTop: 40, paddingTop: 16, borderTop: `0.5px solid ${C.grayBorder}` }}>

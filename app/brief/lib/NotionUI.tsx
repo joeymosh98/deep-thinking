@@ -55,10 +55,10 @@ export function PushToNotionButton({
         transition: "all 0.15s",
       }}
       onMouseEnter={(e) => {
-        (e.target as HTMLElement).style.background = C.purple400;
+        (e.currentTarget as HTMLElement).style.background = C.purple400;
       }}
       onMouseLeave={(e) => {
-        (e.target as HTMLElement).style.background = C.purple500;
+        (e.currentTarget as HTMLElement).style.background = C.purple500;
       }}
     >
       {status === "error" ? `Retry ${label.toLowerCase()}` : label}
