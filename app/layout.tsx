@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Tutero Studio — Create teaching resources with AI",
+  title: "Tutero AI — Create anything. Teach everything.",
   description:
-    "Create worksheets, lessons, and assessments in minutes with AI-powered tools designed for educators.",
+    "The AI teaching design platform that turns your ideas into curriculum-aligned resources — lessons, worksheets, assessments, and more — in minutes. For any subject. For any student. Free for every teacher.",
 };
 
 export default function RootLayout({

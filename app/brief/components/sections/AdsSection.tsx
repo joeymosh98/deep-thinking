@@ -1,0 +1,155 @@
+"use client";
+
+import { useState } from "react";
+import { C } from "../../lib/colors";
+import { SectionDivider } from "../ui/SectionDivider";
+import { Pill } from "../ui/Pill";
+import { ConceptAgentPanel } from "../ui/ConceptAgentPanel";
+import { PushToNotionButton, NotionFilterPills, pushedItemStyle, NotionBadge } from "../../lib/NotionUI";
+import { ads } from "../../data/ads";
+import { adRenderers } from "../../data/ad-renderers";
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+interface AdsSectionProps {
+  adNotion: any;
+  adConceptAgent: any;
+}
+
+export function AdsSection({ adNotion, adConceptAgent }: AdsSectionProps) {
+  const [adFilter, setAdFilter] = useState("All");
+  const [voteFilter, setVoteFilter] = useState<"All" | "Upvoted" | "Downvoted" | "Unrated">("All");
+  const [expandedAd, setExpandedAd] = useState<string | null>(null);
+  const [adVotes, setAdVotes] = useState<Record<string, "up" | "down" | null>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  const segmentFilters = ["All", "Tried ChatGPT", "Time-Poor", "Discovering AI", "Brand Anthem"];
+  const voteFilters = ["All", "Upvoted", "Downvoted", "Unrated"] as const;
+
+  const handleVote = (adNumber: string, vote: "up" | "down") => {
+    setAdVotes(prev => ({ ...prev, [adNumber]: prev[adNumber] === vote ? null : vote }));
+  };
+  const handleCopy = (text: string, id: string) => {
+    navigator.clipboard.writeText(text);
+    setCopiedId(id);
+    setTimeout(() => setCopiedId(null), 1500);
+  };
+
+  const filteredAds = (() => {
+    let result = adFilter === "All" ? ads : ads.filter(a => a.segment === adFilter);
+    if (voteFilter === "Upvoted") result = result.filter(a => adVotes[a.number] === "up");
+    else if (voteFilter === "Downvoted") result = result.filter(a => adVotes[a.number] === "down");
+    else if (voteFilter === "Unrated") result = result.filter(a => !adVotes[a.number]);
+    return adNotion.applyFilter(result, (a: any) => a.number);
+  })();
+
+  return (
+    <div>
+      <SectionDivider label={`${ads.length} static ads — 1080 × 1350 (4:5)`} />
+      <div style={{ fontSize: 13, color: C.gray, lineHeight: 1.7, marginBottom: 12 }}>Brand awareness and positioning ads across three audience segments. Each mockup below shows the visual layout — reproduce at full resolution using the brand system specs.</div>
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 8 }}>
+        {segmentFilters.map(s => <Pill key={s} small active={adFilter === s} onClick={() => setAdFilter(s)}>{s}</Pill>)}
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 4, marginBottom: 8, alignItems: "center" }}>
+        <span style={{ fontSize: 10, fontWeight: 500, color: C.grayLight, marginRight: 2 }}>Votes:</span>
+        {voteFilters.map(v => (
+          <button key={v} onClick={() => setVoteFilter(v)} style={{
+            fontSize: 11, fontWeight: 500, padding: "4px 10px", borderRadius: 6, cursor: "pointer", transition: "all 0.15s",
+            border: "0.5px solid",
+            borderColor: voteFilter === v ? (v === "Upvoted" ? C.teal : v === "Downvoted" ? C.coral : C.purple500) : "#E0DEEE",
+            background: voteFilter === v ? (v === "Upvoted" ? C.tealBg : v === "Downvoted" ? C.coralBg : C.purple100) : "transparent",
+            color: voteFilter === v ? (v === "Upvoted" ? C.teal : v === "Downvoted" ? C.coral : C.purple500) : "#5A5A70",
+          }}>{v}</button>
+        ))}
+      </div>
+      <div style={{ marginBottom: 16 }}>
+        <NotionFilterPills value={adNotion.filter} onChange={adNotion.setFilter} Pill={Pill} />
+      </div>
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12 }}>
+        {filteredAds.map((rawAd: any) => {
+          const ad = adConceptAgent.apply(rawAd);
+          return (
+          <div key={ad.number} style={{ background: C.white, borderRadius: 10, border: `0.5px solid ${C.grayBorder}`, overflow: "hidden", cursor: "pointer", transition: "box-shadow 0.15s", ...pushedItemStyle(adNotion.isPushed(ad.number)) }} onClick={() => setExpandedAd(expandedAd === ad.number ? null : ad.number)}>
+            <div style={{ width: "100%", aspectRatio: "4/5", position: "relative", overflow: "hidden" }}>
+              {adRenderers[ad.number] ? adRenderers[ad.number]() : (
+                <div style={{ width: "100%", height: "100%", padding: "20px 18px", display: "flex", flexDirection: "column", justifyContent: "space-between", background: ad.bg === "dark" ? C.purple900 : C.ivory }}>
+                  <div>
+                    <div style={{ fontSize: 8, letterSpacing: "0.1em", textTransform: "uppercase", fontWeight: 500, color: ad.bg === "dark" ? "rgba(255,255,255,0.5)" : C.purple500, marginBottom: 10 }}>tutero.ai</div>
+                    <div style={{ fontSize: 16, fontWeight: 500, color: ad.bg === "dark" ? "white" : C.dark, letterSpacing: "-0.02em", lineHeight: 1.15, whiteSpace: "pre-line", marginBottom: 6 }}>{ad.headline}</div>
+                    {ad.sub && <div style={{ fontSize: 10, color: ad.bg === "dark" ? "rgba(255,255,255,0.45)" : C.gray, lineHeight: 1.5 }}>{ad.sub}</div>}
+                  </div>
+                  <div style={{ textAlign: "center" }}>
+                    <div style={{ display: "inline-block", background: C.purple500, color: "white", fontSize: 10, fontWeight: 500, padding: "7px 16px", borderRadius: 6 }}>{ad.cta}</div>
+                  </div>
+                </div>
+              )}
+            </div>
+            <div style={{ padding: "8px 12px", borderTop: `0.5px solid ${C.grayBorder}` }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                  <span style={{ fontSize: 9, fontWeight: 500, color: C.purple500 }}>Ad {ad.number}</span>
+                  <span style={{ fontSize: 11, fontWeight: 500, color: C.dark }}>{ad.name}</span>
+                  {adNotion.isPushed(ad.number) && <NotionBadge />}
+                </div>
+                <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <button onClick={(e) => { e.stopPropagation(); handleVote(ad.number, "up"); }} style={{
+                    border: "none", background: adVotes[ad.number] === "up" ? C.tealBg : "transparent", borderRadius: 4, padding: "3px 5px", cursor: "pointer", display: "flex", alignItems: "center", transition: "all 0.15s",
+                  }} title="Upvote">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={adVotes[ad.number] === "up" ? C.teal : C.grayLight} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3H14zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3" /></svg>
+                  </button>
+                  <button onClick={(e) => { e.stopPropagation(); handleVote(ad.number, "down"); }} style={{
+                    border: "none", background: adVotes[ad.number] === "down" ? C.coralBg : "transparent", borderRadius: 4, padding: "3px 5px", cursor: "pointer", display: "flex", alignItems: "center", transition: "all 0.15s",
+                  }} title="Downvote">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={adVotes[ad.number] === "down" ? C.coral : C.grayLight} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3H10zM17 2h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17" /></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+            {expandedAd === ad.number && (
+              <div style={{ padding: "0 12px 12px", borderTop: `0.5px solid ${C.grayBorder}` }}>
+                <div style={{ fontSize: 10, fontWeight: 500, color: C.purple500, marginTop: 8, marginBottom: 2 }}>Concept</div>
+                <div style={{ fontSize: 11, color: C.gray, lineHeight: 1.5, marginBottom: 6 }}>{ad.concept}</div>
+                <div style={{ fontSize: 10, fontWeight: 500, color: C.purple500, marginBottom: 2 }}>Visual direction</div>
+                <div style={{ fontSize: 11, color: C.gray, lineHeight: 1.5, marginBottom: 6 }}>{ad.visual}</div>
+                <div style={{ fontSize: 10, fontWeight: 500, color: C.purple500, marginBottom: 2 }}>CTA</div>
+                <div style={{ fontSize: 11, color: C.dark }}>{ad.cta}</div>
+                <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
+                  {ad.tags.map((t: any, i: number) => <span key={i} style={{ fontSize: 9, fontWeight: 500, padding: "1px 6px", borderRadius: 3, background: C.purple100, color: C.purple500 }}>{t}</span>)}
+                </div>
+                <div style={{ fontSize: 10, fontWeight: 500, color: C.purple500, marginTop: 10, marginBottom: 4 }}>Meta ad copy</div>
+                {ad.metaCopy.map((copy: any, ci: number) => {
+                  const copyId = `${ad.number}-${ci}`;
+                  return (
+                    <div key={ci} style={{ display: "flex", alignItems: "flex-start", gap: 6, marginBottom: 4, background: C.grayRow, borderRadius: 6, padding: "6px 8px" }}>
+                      <div style={{ flex: 1, fontSize: 11, color: C.gray, lineHeight: 1.5 }}>
+                        <span style={{ fontSize: 9, fontWeight: 500, color: C.grayLight, marginRight: 4 }}>Option {ci + 1}:</span>
+                        {copy}
+                      </div>
+                      <button onClick={(e) => { e.stopPropagation(); handleCopy(copy, copyId); }} style={{
+                        border: "none", background: copiedId === copyId ? C.tealBg : C.white, borderRadius: 4, padding: "2px 6px", cursor: "pointer", fontSize: 9, fontWeight: 500, color: copiedId === copyId ? C.teal : C.purple500, whiteSpace: "nowrap", transition: "all 0.15s", flexShrink: 0,
+                      }}>
+                        {copiedId === copyId ? "Copied!" : "Copy"}
+                      </button>
+                    </div>
+                  );
+                })}
+                <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 10 }}>
+                  <PushToNotionButton status={adNotion.status(ad.number)} onPush={() => adNotion.push(ad)} />
+                </div>
+
+                <ConceptAgentPanel itemId={ad.number} agent={adConceptAgent} item={ad as any} />
+              </div>
+            )}
+          </div>
+          );
+        })}
+      </div>
+
+      <SectionDivider label="Media strategy" />
+      <div style={{ fontSize: 12, color: C.gray, lineHeight: 1.8 }}>
+        Run Ad 10 (Mission) and Ad 02 (Statement) as cold awareness — reach objective. Retarget engagers with product-focused ads (01, 03–06). Use Ad 08 (Expansion) around the multi-subject launch window. Test Ad 04 (Sunday Night) and Ad 05 (The Number) as conversion workhorses.
+      </div>
+    </div>
+  );
+}

@@ -21,11 +21,11 @@ export default function SocialProofBar() {
     <AnimatePresence>
       {visible && (
         <motion.div
-          initial={{ y: -60, opacity: 0 }}
+          initial={{ y: -40, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: -60, opacity: 0 }}
+          exit={{ y: -40, opacity: 0 }}
           transition={{ duration: 0.4, ease: [0.25, 0.1, 0.25, 1] }}
-          className="fixed top-0 left-0 right-0 z-50 bg-[#38085E]/95 backdrop-blur-md py-3 px-6"
+          className="fixed top-[60px] left-0 right-0 z-40 bg-[#38085E]/95 backdrop-blur-md py-2 px-6"
         >
           {/* Desktop */}
           <div className="hidden md:flex items-center justify-center gap-4 text-white text-sm">

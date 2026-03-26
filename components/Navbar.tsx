@@ -13,7 +13,7 @@ export default function Navbar() {
 
   return (
     <motion.nav
-      className="fixed top-0 left-0 right-0 z-40 transition-all duration-300"
+      className="fixed top-0 left-0 right-0 z-50 transition-all duration-300"
       style={{
         backgroundColor: scrolled ? 'rgba(255,255,255,0.85)' : 'transparent',
         backdropFilter: scrolled ? 'blur(12px)' : 'none',
@@ -24,7 +24,7 @@ export default function Navbar() {
         {/* Wordmark */}
         <a href="/" className="flex items-center gap-0 text-xl font-bold select-none">
           <span className="text-[#1A1A2E]">tutero</span>
-          <span className="text-[#832EC5]">.studio</span>
+          <span className="text-[#832EC5]">.ai</span>
         </a>
 
         {/* Right side */}

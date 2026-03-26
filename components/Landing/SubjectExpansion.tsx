@@ -1,5 +1,6 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
 
 const subjects = [
@@ -39,6 +40,15 @@ const pillVariants = {
 };
 
 export default function SubjectExpansion() {
+  const [highlightedIndex, setHighlightedIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setHighlightedIndex((prev) => (prev + 1) % subjects.length);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, []);
+
   return (
     <section className="bg-[#38085E] py-24 px-6">
       <h2 className="text-3xl md:text-4xl font-bold text-white text-center">
@@ -58,9 +68,17 @@ export default function SubjectExpansion() {
         {subjects.map((subject, i) => (
           <motion.span
             key={subject}
-            className="px-5 py-2.5 rounded-full text-base font-medium border border-white text-white bg-white/10 transition-all duration-500"
+            className="px-5 py-2.5 rounded-full text-base font-medium border border-white text-white cursor-default"
             variants={pillVariants}
             custom={i}
+            whileHover={{ scale: 1.05, backgroundColor: "rgba(255,255,255,0.2)" }}
+            animate={{
+              backgroundColor:
+                highlightedIndex === i
+                  ? "rgba(255,255,255,0.2)"
+                  : "rgba(255,255,255,0.1)",
+            }}
+            transition={{ duration: 0.6, ease: "easeInOut" }}
           >
             {subject}
           </motion.span>

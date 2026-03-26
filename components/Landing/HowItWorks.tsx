@@ -137,7 +137,7 @@ export default function HowItWorks() {
           </div>
           <h3 className="text-xl font-bold text-[#1A1A2E] mt-4">Describe it</h3>
           <p className="text-[#5A5A70] mt-2">
-            Tell Tutero Studio what you need — the topic, year level, resource
+            Tell Tutero AI what you need — the topic, year level, resource
             type. Be as specific or as open as you like.
           </p>
           <div className="bg-[#F4F3FB] rounded-lg p-3 mt-4">
