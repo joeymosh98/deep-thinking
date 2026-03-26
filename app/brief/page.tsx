@@ -257,19 +257,19 @@ export default function ProjectBrief() {
           ))}
         </div>
 
-        {/* Sections */}
-        {activeSection === "overview" && <OverviewSection />}
-        {activeSection === "metrics" && <MetricsSection />}
-        {activeSection === "brand" && <BrandSection />}
-        {activeSection === "social" && <SocialSection socialNotion={socialNotion} conceptAgent={conceptAgent} />}
-        {activeSection === "reddit" && <RedditSection redditNotion={redditNotion} redditConceptAgent={redditConceptAgent} />}
-        {activeSection === "ads" && <AdsSection adNotion={adNotion} adConceptAgent={adConceptAgent} />}
-        {activeSection === "landing" && <LandingSection />}
-        {activeSection === "seo" && <SeoSection />}
-        {activeSection === "blog" && <BlogSection blogNotion={blogNotion} blogConceptAgent={blogConceptAgent} seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} writtenArticles={writtenArticles} writingArticle={writingArticle} writeError={writeError} onWriteArticle={writeArticle} />}
-        {activeSection === "automations" && <AutomationsSection />}
-        {activeSection === "workflows" && <WorkflowsSection seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} />}
-        {activeSection === "employees" && <EmployeesSection />}
+        {/* Sections — rendered with display toggling to preserve state across tab switches */}
+        <div style={{ display: activeSection === "overview" ? "block" : "none" }}><OverviewSection /></div>
+        <div style={{ display: activeSection === "metrics" ? "block" : "none" }}><MetricsSection /></div>
+        <div style={{ display: activeSection === "brand" ? "block" : "none" }}><BrandSection /></div>
+        <div style={{ display: activeSection === "social" ? "block" : "none" }}><SocialSection socialNotion={socialNotion} conceptAgent={conceptAgent} /></div>
+        <div style={{ display: activeSection === "reddit" ? "block" : "none" }}><RedditSection redditNotion={redditNotion} redditConceptAgent={redditConceptAgent} /></div>
+        <div style={{ display: activeSection === "ads" ? "block" : "none" }}><AdsSection adNotion={adNotion} adConceptAgent={adConceptAgent} /></div>
+        <div style={{ display: activeSection === "landing" ? "block" : "none" }}><LandingSection /></div>
+        <div style={{ display: activeSection === "seo" ? "block" : "none" }}><SeoSection /></div>
+        <div style={{ display: activeSection === "blog" ? "block" : "none" }}><BlogSection blogNotion={blogNotion} blogConceptAgent={blogConceptAgent} seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} writtenArticles={writtenArticles} writingArticle={writingArticle} writeError={writeError} onWriteArticle={writeArticle} /></div>
+        <div style={{ display: activeSection === "automations" ? "block" : "none" }}><AutomationsSection /></div>
+        <div style={{ display: activeSection === "workflows" ? "block" : "none" }}><WorkflowsSection seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} /></div>
+        <div style={{ display: activeSection === "employees" ? "block" : "none" }}><EmployeesSection /></div>
 
         {/* Footer */}
         <div style={{ marginTop: 40, paddingTop: 16, borderTop: `0.5px solid ${C.grayBorder}` }}>
