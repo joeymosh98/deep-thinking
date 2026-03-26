@@ -1,20 +1,20 @@
 "use client";
 
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef, useEffect } from "react";
 
 /**
  * Universal hook for AI concept improvement agent.
  *
  * Handles:
  * - Agent panel open/close state
- * - Loading state
+ * - Loading + error state
  * - Feedback text input
  * - Overrides (the AI-generated replacements)
  * - API call to the agent route
  *
  * Usage:
  *   const agent = useConceptAgent({ apiRoute: "/api/concept-agent", payloadKey: "video", responseKey: "video" });
- *   // then: agent.run(item, mode, feedback?), agent.open, agent.setOpen, agent.overrides[id]
+ *   // then: agent.run(item, mode, feedback?), agent.open, agent.setOpen, agent.overrides[id], agent.error
  */
 export function useConceptAgent<T extends Record<string, unknown>, ID extends string | number = number>({
   apiRoute,
@@ -41,13 +41,22 @@ export function useConceptAgent<T extends Record<string, unknown>, ID extends st
   const [open, setOpen] = useState<ID | null>(null);
   const [loading, setLoading] = useState<ID | null>(null);
   const [feedback, setFeedback] = useState("");
+  const [error, setError] = useState<string | null>(null);
   const [overrides, setOverrides] = useState<Record<string | number, Record<string, string | string[]>>>({});
+
+  // Keep a ref to overrides so `run` doesn't need it in its dependency array
+  const overridesRef = useRef(overrides);
+  useEffect(() => {
+    overridesRef.current = overrides;
+  });
 
   const run = useCallback(
     async (item: T, mode: string, feedbackText?: string) => {
       const id = getId(item);
-      const merged = overrides[id] ? { ...item, ...overrides[id] } : item;
+      const currentOverrides = overridesRef.current;
+      const merged = currentOverrides[id] ? { ...item, ...currentOverrides[id] } : item;
       setLoading(id);
+      setError(null);
       try {
         const res = await fetch(apiRoute, {
           method: "POST",
@@ -55,8 +64,8 @@ export function useConceptAgent<T extends Record<string, unknown>, ID extends st
           body: JSON.stringify({ [payloadKey]: merged, mode, feedback: feedbackText, ...extraPayload }),
         });
         if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.error || "Agent failed");
+          const data = await res.json().catch(() => ({}));
+          throw new Error((data as { error?: string }).error || `Agent failed (${res.status})`);
         }
         const data = await res.json();
         const resultData = effectiveResponseKey === "result" ? data.result : data[effectiveResponseKey];
@@ -67,12 +76,14 @@ export function useConceptAgent<T extends Record<string, unknown>, ID extends st
         setOpen(null);
         setFeedback("");
       } catch (err) {
+        const msg = err instanceof Error ? err.message : "Agent failed";
         console.error(err);
+        setError(msg);
       } finally {
         setLoading(null);
       }
     },
-    [apiRoute, getId, getFields, overrides, payloadKey, effectiveResponseKey, extraPayload],
+    [apiRoute, getId, getFields, payloadKey, effectiveResponseKey, extraPayload],
   );
 
   /** Apply overrides to an item (returns merged item) */
@@ -84,5 +95,5 @@ export function useConceptAgent<T extends Record<string, unknown>, ID extends st
     [overrides, getId],
   );
 
-  return { open, setOpen, loading, feedback, setFeedback, overrides, run, apply };
+  return { open, setOpen, loading, feedback, setFeedback, overrides, run, apply, error };
 }

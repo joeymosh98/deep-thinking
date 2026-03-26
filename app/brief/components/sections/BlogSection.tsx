@@ -23,6 +23,7 @@ interface BlogSectionProps {
   setSeoArticleStatuses: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   writtenArticles: Record<string, WrittenArticle>;
   writingArticle: string | null;
+  writeError: string | null;
   onWriteArticle: (article: BlogArticle) => void;
 }
 
@@ -50,6 +51,7 @@ export function BlogSection({
   setSeoArticleStatuses,
   writtenArticles,
   writingArticle,
+  writeError,
   onWriteArticle,
 }: BlogSectionProps) {
   const [expandedBlog, setExpandedBlog] = useState<string | null>(null);
@@ -228,6 +230,13 @@ export function BlogSection({
                           <PushToNotionButton status={blogNotion.status(rawA.title)} onPush={() => blogNotion.push(a)} />
                         </div>
                       </div>
+
+                      {/* Error message */}
+                      {writeError && !isWriting && expandedBlog === rawA.title && (
+                        <div style={{ marginTop: 8, padding: "8px 12px", background: "#FEF2F2", borderRadius: 6, border: "1px solid #FECACA", fontSize: 11, color: "#DC2626" }}>
+                          Failed: {writeError}
+                        </div>
+                      )}
 
                       {/* Loading indicator while Nova writes */}
                       {isWriting && (

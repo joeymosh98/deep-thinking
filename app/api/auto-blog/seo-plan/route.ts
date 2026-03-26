@@ -49,7 +49,7 @@ Funnel stage: ${article.funnel}
 Target word count: ${article.wordCount}
 Brief: ${article.brief}
 Original outline:
-${(article.outline as string[]).map((h: string, i: number) => `  ${i + 1}. ${h}`).join("\n")}
+${((article.outline ?? []) as string[]).map((h: string, i: number) => `  ${i + 1}. ${h}`).join("\n")}
 CTA: "${article.cta}"
 
 SEO REVIEW DATA:

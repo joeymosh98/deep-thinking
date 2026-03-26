@@ -2,9 +2,16 @@ import { NextRequest, NextResponse } from "next/server";
 
 const CHANNEL_ID = process.env.SLACK_CHANNEL_ID || "C0ANJ7GM6HK";
 
-const SLACK_USER_MAP: Record<string, string> = process.env.SLACK_USER_MAP
-  ? JSON.parse(process.env.SLACK_USER_MAP)
-  : { Joey: "U01J8G686HZ", Sugam: "U09TZ7Y88V7" };
+function parseSlackUserMap(): Record<string, string> {
+  if (!process.env.SLACK_USER_MAP) return { Joey: "U01J8G686HZ", Sugam: "U09TZ7Y88V7" };
+  try {
+    return JSON.parse(process.env.SLACK_USER_MAP);
+  } catch {
+    console.error("[slack-notify] Invalid SLACK_USER_MAP env var — using defaults");
+    return { Joey: "U01J8G686HZ", Sugam: "U09TZ7Y88V7" };
+  }
+}
+const SLACK_USER_MAP: Record<string, string> = parseSlackUserMap();
 
 export async function POST(req: NextRequest) {
   try {

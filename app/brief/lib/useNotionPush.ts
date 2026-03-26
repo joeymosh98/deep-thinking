@@ -72,8 +72,8 @@ export function useNotionPush<T>({
           body: JSON.stringify(getPayload(item)),
         });
         if (!res.ok) {
-          const data = await res.json();
-          throw new Error(data.error || "Push failed");
+          const data = await res.json().catch(() => ({}));
+          throw new Error((data as { error?: string }).error || `Push failed (${res.status})`);
         }
         setPushed((prev) => ({ ...prev, [id]: "done" }));
         onPushSuccess?.(id);

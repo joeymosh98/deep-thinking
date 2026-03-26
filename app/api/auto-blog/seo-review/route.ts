@@ -45,10 +45,10 @@ Writing brief:
 ${article.brief}
 
 Proposed outline:
-${(article.outline as string[]).map((h: string, i: number) => `  ${i + 1}. ${h}`).join("\n")}
+${((article.outline ?? []) as string[]).map((h: string, i: number) => `  ${i + 1}. ${h}`).join("\n")}
 
 Internal links planned:
-${(article.internalLinks as string[]).map((l: string) => `  - ${l}`).join("\n")}
+${((article.internalLinks ?? []) as string[]).map((l: string) => `  - ${l}`).join("\n")}
 
 CTA: "${article.cta}"
 

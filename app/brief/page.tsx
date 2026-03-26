@@ -48,6 +48,11 @@ const navGroups: { label: string; sections: SectionId[] }[] = [
   { label: "Team", sections: ["employees"] },
 ];
 
+/* ─── Stable extraPayload references (hoisted to avoid re-creating on every render) ─── */
+const AD_EXTRA_PAYLOAD = { contentType: "ad" } as const;
+const BLOG_EXTRA_PAYLOAD = { contentType: "blog" } as const;
+const REDDIT_EXTRA_PAYLOAD = { contentType: "reddit" } as const;
+
 /* ─── MAIN COMPONENT ─── */
 export default function ProjectBrief() {
   const [activeSection, setActiveSection] = useState<SectionId>("overview");
@@ -58,9 +63,11 @@ export default function ProjectBrief() {
   /* ─── Blog article writer state (stays in parent so it survives tab switches) ─── */
   const [writtenArticles, setWrittenArticles] = useState<Record<string, WrittenArticle>>({});
   const [writingArticle, setWritingArticle] = useState<string | null>(null);
+  const [writeError, setWriteError] = useState<string | null>(null);
 
   const writeArticle = useCallback(async (article: { title: string; keyword: string; cluster: string; funnel: string; brief: string; outline: string[]; internalLinks: string[]; cta: string; wordCount: string }) => {
     setWritingArticle(article.title);
+    setWriteError(null);
     try {
       const res = await fetch("/api/blog-writer", {
         method: "POST",
@@ -79,8 +86,8 @@ export default function ProjectBrief() {
         }),
       });
       if (!res.ok) {
-        const data = await res.json();
-        throw new Error(data.error || "Failed to write article");
+        const data = await res.json().catch(() => ({}));
+        throw new Error((data as { error?: string }).error || "Failed to write article");
       }
       const data = await res.json();
       setWrittenArticles((prev) => ({
@@ -91,7 +98,9 @@ export default function ProjectBrief() {
         },
       }));
     } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to write article";
       console.error("Article writing failed:", err);
+      setWriteError(msg);
     } finally {
       setWritingArticle(null);
     }
@@ -163,7 +172,7 @@ export default function ProjectBrief() {
     getFields: getAdAgentFields,
     payloadKey: "ad",
     responseKey: "result",
-    extraPayload: { contentType: "ad" },
+    extraPayload: AD_EXTRA_PAYLOAD,
   });
 
   const getBlogId = useCallback((a: Record<string, unknown>) => a.title as string, []);
@@ -179,7 +188,7 @@ export default function ProjectBrief() {
     getFields: getBlogAgentFields,
     payloadKey: "blog",
     responseKey: "result",
-    extraPayload: { contentType: "blog" },
+    extraPayload: BLOG_EXTRA_PAYLOAD,
   });
 
   const getRedditAgentId = useCallback((s: Record<string, unknown>) => s.id as number, []);
@@ -193,7 +202,7 @@ export default function ProjectBrief() {
     getFields: getRedditAgentFields,
     payloadKey: "reddit",
     responseKey: "result",
-    extraPayload: { contentType: "reddit" },
+    extraPayload: REDDIT_EXTRA_PAYLOAD,
   });
 
   /* ─── Render ─── */
@@ -257,7 +266,7 @@ export default function ProjectBrief() {
         {activeSection === "ads" && <AdsSection adNotion={adNotion} adConceptAgent={adConceptAgent} />}
         {activeSection === "landing" && <LandingSection />}
         {activeSection === "seo" && <SeoSection />}
-        {activeSection === "blog" && <BlogSection blogNotion={blogNotion} blogConceptAgent={blogConceptAgent} seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} writtenArticles={writtenArticles} writingArticle={writingArticle} onWriteArticle={writeArticle} />}
+        {activeSection === "blog" && <BlogSection blogNotion={blogNotion} blogConceptAgent={blogConceptAgent} seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} writtenArticles={writtenArticles} writingArticle={writingArticle} writeError={writeError} onWriteArticle={writeArticle} />}
         {activeSection === "automations" && <AutomationsSection />}
         {activeSection === "workflows" && <WorkflowsSection seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} />}
         {activeSection === "employees" && <EmployeesSection />}
