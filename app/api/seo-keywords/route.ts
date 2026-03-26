@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
 import { ATLAS_IDENTITY, ATLAS_MODEL } from "../lib/atlas-prompt";
+import { extractJson } from "../lib/extract-json";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -151,12 +152,7 @@ export async function POST(req: NextRequest) {
 
     const text = message.content[0].type === "text" ? message.content[0].text : "";
 
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      return NextResponse.json({ error: "Failed to parse agent response" }, { status: 500 });
-    }
-
-    const result = JSON.parse(jsonMatch[0]);
+    const result = extractJson(text, "seo-keywords");
 
     return NextResponse.json({
       success: true,

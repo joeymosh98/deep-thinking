@@ -93,7 +93,7 @@ export function WorkflowsSection({ seoArticleStatuses, setSeoArticleStatuses }: 
       setAutoStepLogs(prev => ({ ...prev, [stepIdx]: notionResult.summary || "Published to Notion" }));
 
       setSeoArticleStatuses(prev => ({ ...prev, [article.title]: "Drafting" }));
-      setAutoCurrentStep(stepIdx + 1);
+      setAutoCurrentStep(AUTO_STEPS.length - 1);
       setAutoStatus("done");
     } catch (e) {
       setAutoError((e as Error).message);
@@ -391,7 +391,6 @@ export function WorkflowsSection({ seoArticleStatuses, setSeoArticleStatuses }: 
                 <>
                   <div style={{ flex: 1, fontSize: 11, color: C.gray }}>{autoSelectedTopic ? "1 topic selected" : "Select a topic to begin"}</div>
                   <button
-                    disabled={!autoSelectedTopic}
                     onClick={async () => {
                       const now = Date.now();
                       pipelineStartRef.current = now;
@@ -533,6 +532,7 @@ export function WorkflowsSection({ seoArticleStatuses, setSeoArticleStatuses }: 
                         setAutoStatus("error");
                       }
                     }}
+                    disabled={!autoSelectedTopic}
                     style={{ fontSize: 12, fontWeight: 600, padding: "8px 20px", borderRadius: 8, background: autoSelectedTopic ? C.teal : C.grayRow, color: autoSelectedTopic ? "white" : C.grayLight, border: "none", cursor: autoSelectedTopic ? "pointer" : "default", fontFamily: "inherit" }}
                   >
                     Run Pipeline

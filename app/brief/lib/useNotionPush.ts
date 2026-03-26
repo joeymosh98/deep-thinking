@@ -35,16 +35,18 @@ export function useNotionPush<T>({
   /** Called after a successful push with the item ID */
   onPushSuccess?: (id: string | number) => void;
 }) {
-  // Push state per item
-  const [pushed, setPushed] = useState<Record<string, PushState>>(() => {
-    if (typeof window === "undefined") return {};
+  // Push state per item — initialize empty to avoid SSR hydration mismatch
+  const [pushed, setPushed] = useState<Record<string, PushState>>({});
+
+  // Hydrate from localStorage after mount (client-only)
+  useEffect(() => {
     try {
       const stored = localStorage.getItem(storageKey);
-      return stored ? JSON.parse(stored) : {};
+      if (stored) setPushed(JSON.parse(stored));
     } catch {
-      return {};
+      // ignore corrupt localStorage
     }
-  });
+  }, [storageKey]);
 
   // Persist only "done" states to localStorage
   useEffect(() => {

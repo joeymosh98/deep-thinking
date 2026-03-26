@@ -2,6 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
 import { IRIS_IDENTITY, IRIS_MODEL } from "../lib/iris-prompt";
 import { generateWithNanaBanana } from "../lib/nano-banana";
+import { extractJson } from "../lib/extract-json";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -157,15 +158,7 @@ export async function POST(req: NextRequest) {
 
     const text =
       message.content[0].type === "text" ? message.content[0].text : "";
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      return NextResponse.json(
-        { error: "Iris failed to produce a valid prompt" },
-        { status: 500 }
-      );
-    }
-
-    const irisResult = JSON.parse(jsonMatch[0]);
+    const irisResult = extractJson<{ prompt: string; description: string; orientation: string; aspectRatio: string; checkNotes: string }>(text, "generate-image");
 
     // Step 2: Generate the image with Nano Banana 2
     const { imageBase64, mimeType } = await generateWithNanaBanana(

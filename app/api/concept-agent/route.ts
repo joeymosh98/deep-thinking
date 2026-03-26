@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
 import { NOVA_IDENTITY, NOVA_MODEL } from "../lib/nova-prompt";
+import { extractJson } from "../lib/extract-json";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -90,13 +91,7 @@ Return JSON:
 
     const text = message.content[0].type === "text" ? message.content[0].text : "";
 
-    // Extract JSON from response
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      return NextResponse.json({ error: "Failed to parse agent response" }, { status: 500 });
-    }
-
-    const result = JSON.parse(jsonMatch[0]);
+    const result = extractJson<{ title: string; hook: string; desc: string; goal: string }>(text, "concept-agent");
 
     return NextResponse.json({
       success: true,

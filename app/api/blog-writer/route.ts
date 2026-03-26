@@ -1,6 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
 import { NOVA_IDENTITY, NOVA_MODEL } from "../lib/nova-prompt";
+import { extractJson } from "../lib/extract-json";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
 
@@ -179,12 +180,7 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    const jsonMatch = text.match(/\{[\s\S]*\}/);
-    if (!jsonMatch) {
-      return NextResponse.json({ error: "Failed to parse response" }, { status: 500 });
-    }
-
-    const result = JSON.parse(jsonMatch[0]);
+    const result = extractJson(text, "blog-writer");
 
     return NextResponse.json({
       success: true,
