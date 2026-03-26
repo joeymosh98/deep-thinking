@@ -9,18 +9,7 @@ import { Pill } from "../ui/Pill";
 import { FilterPillGroup } from "../ui/FilterPillGroup";
 import { ConceptAgentPanel } from "../ui/ConceptAgentPanel";
 import { PushToNotionButton, NotionFilterPills, pushedItemStyle, NotionBadge } from "../../lib/NotionUI";
-
-/* ─── Types ─── */
-
-interface RedditStrategy {
-  id: number;
-  title: string;
-  subreddit: string;
-  approach: string;
-  risk: string;
-  status: string;
-  owner: string;
-}
+import type { RedditStrategy } from "../../lib/types";
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 interface RedditSectionProps {

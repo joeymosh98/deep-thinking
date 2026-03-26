@@ -256,8 +256,3 @@ export function getGroupedAutomations(): AutomationGroup[] {
 export function getAutomation(key: string): AutomationDef | undefined {
   return automations.find((a) => a.key === key);
 }
-
-/** Get all automations for a given section */
-export function getAutomationsForSection(section: string): AutomationDef[] {
-  return automations.filter((a) => a.section === section);
-}
