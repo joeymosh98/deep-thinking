@@ -31,6 +31,12 @@ yarn-error.log*
 # vercel
 .vercel
 
+# generated outputs
+/outputs/
+/tmp/
+/public/blog-images/
+/content/blogs/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

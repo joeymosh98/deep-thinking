@@ -112,3 +112,5 @@ export function useNotionPush<T>({
 
   return { pushed, push, status, isPushed, filter, setFilter, applyFilter };
 }
+
+export type NotionPushReturn<T> = ReturnType<typeof useNotionPush<T>>;

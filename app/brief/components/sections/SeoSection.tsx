@@ -35,7 +35,7 @@ export function SeoSection() {
 
   const filteredKeywords = keywords.filter((kw) => {
     const clusterMatch = seoClusterFilter === "All" || kw.cluster === seoClusterFilter;
-    const status = seoKeywordStatuses[kw.kw] || "Not started";
+    const status = seoKeywordStatuses[kw.keyword] || "Not started";
     const statusMatch = seoStatusFilter === "All" || status === seoStatusFilter;
     return clusterMatch && statusMatch;
   });
@@ -71,18 +71,18 @@ export function SeoSection() {
           </thead>
           <tbody>
             {filteredKeywords.map((kw, i) => {
-              const st = seoKeywordStatuses[kw.kw] || "Not started";
+              const st = seoKeywordStatuses[kw.keyword] || "Not started";
               const sc = getStatusColor(st);
-              const dc = diffColor(kw.diff);
+              const dc = diffColor(kw.difficulty);
               const ic = intentColor(kw.intent);
               return (
                 <tr key={i} style={{ borderBottom: `0.5px solid ${C.grayBorder}`, background: i % 2 === 0 ? "transparent" : C.grayRow }}>
-                  <td style={{ padding: "7px 6px", fontWeight: 500, color: C.dark, maxWidth: 220 }}>{kw.kw}</td>
-                  <td style={{ padding: "7px 6px", color: C.gray, fontFamily: "monospace", fontSize: 10 }}>{kw.vol}</td>
+                  <td style={{ padding: "7px 6px", fontWeight: 500, color: C.dark, maxWidth: 220 }}>{kw.keyword}</td>
+                  <td style={{ padding: "7px 6px", color: C.gray, fontFamily: "monospace", fontSize: 10 }}>{kw.volume}</td>
                   <td style={{ padding: "7px 6px" }}><span style={{ fontSize: 10, fontWeight: 500, padding: "2px 7px", borderRadius: 4, background: ic.bg, color: ic.color }}>{kw.intent}</span></td>
-                  <td style={{ padding: "7px 6px" }}><span style={{ fontSize: 10, fontWeight: 500, padding: "2px 7px", borderRadius: 4, background: dc.bg, color: dc.color }}>{kw.diff}</span></td>
+                  <td style={{ padding: "7px 6px" }}><span style={{ fontSize: 10, fontWeight: 500, padding: "2px 7px", borderRadius: 4, background: dc.bg, color: dc.color }}>{kw.difficulty}</span></td>
                   <td style={{ padding: "7px 6px" }}>
-                    <button onClick={() => cycleStatus(kw.kw, st, [...kwStatuses], setSeoKeywordStatuses)} style={{ fontSize: 10, fontWeight: 500, padding: "2px 7px", borderRadius: 4, background: sc.bg, color: sc.color, border: "none", cursor: "pointer" }}>{st}</button>
+                    <button onClick={() => cycleStatus(kw.keyword, st, [...kwStatuses], setSeoKeywordStatuses)} style={{ fontSize: 10, fontWeight: 500, padding: "2px 7px", borderRadius: 4, background: sc.bg, color: sc.color, border: "none", cursor: "pointer" }}>{st}</button>
                   </td>
                   <td style={{ padding: "7px 6px", color: C.gray, fontSize: 10 }}>{kw.target}</td>
                 </tr>

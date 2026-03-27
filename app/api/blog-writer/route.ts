@@ -1,11 +1,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
-import { NOVA_IDENTITY, NOVA_MODEL } from "../lib/nova-prompt";
+import { loadSkill } from "../lib/skill-loader";
 import { extractJson } from "../lib/extract-json";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const nova = loadSkill("nova");
 
-const SYSTEM_PROMPT = `${NOVA_IDENTITY}
+const SYSTEM_PROMPT = `${nova.identity}
 
 ---
 
@@ -165,7 +166,7 @@ export async function POST(req: NextRequest) {
     const maxTokens = mode === "write" ? 16000 : 4096;
 
     const message = await anthropic.messages.create({
-      model: NOVA_MODEL,
+      model: nova.model,
       max_tokens: maxTokens,
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content: userPrompt }],

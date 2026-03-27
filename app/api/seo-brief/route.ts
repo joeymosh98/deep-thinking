@@ -1,11 +1,12 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
-import { ATLAS_IDENTITY, ATLAS_MODEL } from "../lib/atlas-prompt";
+import { loadSkill } from "../lib/skill-loader";
 import { extractJson } from "../lib/extract-json";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const atlas = loadSkill("atlas");
 
-const SYSTEM_PROMPT = `${ATLAS_IDENTITY}
+const SYSTEM_PROMPT = `${atlas.identity}
 
 ---
 
@@ -167,7 +168,7 @@ export async function POST(req: NextRequest) {
     const userPrompt = buildUserPrompt(mode, body);
 
     const message = await anthropic.messages.create({
-      model: ATLAS_MODEL,
+      model: atlas.model,
       max_tokens: 4096,
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content: userPrompt }],

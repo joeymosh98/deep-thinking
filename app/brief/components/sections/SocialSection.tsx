@@ -11,11 +11,13 @@ import { FilterPillGroup } from "../ui/FilterPillGroup";
 import { PushToNotionButton, NotionFilterPills, pushedItemStyle, NotionBadge } from "../../lib/NotionUI";
 import { ConceptAgentPanel } from "../ui/ConceptAgentPanel";
 import { videos, pillarColors, formatColors } from "../../data/videos";
+import type { Video } from "../../lib/types";
+import type { NotionPushReturn } from "../../lib/useNotionPush";
+import type { ConceptAgentProp } from "../../lib/useConceptAgent";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 interface SocialSectionProps {
-  socialNotion: any;
-  conceptAgent: any;
+  socialNotion: NotionPushReturn<Video>;
+  conceptAgent: ConceptAgentProp;
 }
 
 export function SocialSection({ socialNotion, conceptAgent }: SocialSectionProps) {
@@ -31,7 +33,7 @@ export function SocialSection({ socialNotion, conceptAgent }: SocialSectionProps
       const pillarMatch = pillarF === "All" || v.pillar === pillarF;
       return weekMatch && pillarMatch;
     }),
-    (v: any) => v.n,
+    (v: Video) => v.number,
   );
 
   return (
@@ -78,23 +80,23 @@ export function SocialSection({ socialNotion, conceptAgent }: SocialSectionProps
 
       {/* Video cards */}
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        {filteredVideos.map((rawV: any, idx: number) => {
+        {filteredVideos.map((rawV: Video, idx: number) => {
           const v = conceptAgent.apply(rawV);
           const pc = pillarColors[v.pillar] || { bg: C.grayRow, color: C.gray };
           const fc = formatColors[v.format] || { bg: C.grayRow, color: C.gray };
-          const isExpanded = expandedVideo === v.n;
+          const isExpanded = expandedVideo === v.number;
           const prevVideo = idx > 0 ? filteredVideos[idx - 1] : null;
           const showWeekLabel = weekF === "All" && (!prevVideo || prevVideo.week !== v.week);
           return (
-            <div key={v.n}>
+            <div key={v.number}>
               {showWeekLabel && (
                 <div style={{ fontSize: 10, fontWeight: 500, color: C.grayLight, marginTop: 8, marginBottom: 4 }}>{v.week}</div>
               )}
-              <div onClick={() => setExpandedVideo(isExpanded ? null : v.n)} style={{ background: C.white, borderRadius: 10, border: `0.5px solid ${C.grayBorder}`, borderLeft: `0.5px solid ${C.grayBorder}`, overflow: "hidden", cursor: "pointer", transition: "all 0.15s", ...pushedItemStyle(socialNotion.isPushed(v.n)) }}>
+              <div onClick={() => setExpandedVideo(isExpanded ? null : v.number)} style={{ background: C.white, borderRadius: 10, border: `0.5px solid ${C.grayBorder}`, borderLeft: `0.5px solid ${C.grayBorder}`, overflow: "hidden", cursor: "pointer", transition: "all 0.15s", ...pushedItemStyle(socialNotion.isPushed(v.number)) }}>
                 {/* Compact row */}
                 <div style={{ padding: "10px 14px", display: "flex", alignItems: "center", gap: 10 }}>
                   <div style={{ width: 28, height: 28, borderRadius: 6, background: pc.bg, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                    <span style={{ fontSize: 12, fontWeight: 500, color: pc.color }}>{v.n}</span>
+                    <span style={{ fontSize: 12, fontWeight: 500, color: pc.color }}>{v.number}</span>
                   </div>
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div style={{ fontSize: 13, fontWeight: 500, color: C.dark, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{v.title}</div>
@@ -102,7 +104,7 @@ export function SocialSection({ socialNotion, conceptAgent }: SocialSectionProps
                       <span style={{ ...S.smallBadge, background: pc.bg, color: pc.color }}>{v.pillar}</span>
                       <span style={{ ...S.smallBadge, background: fc.bg, color: fc.color }}>{v.format}</span>
                       <span style={{ ...S.smallBadge, background: C.grayRow, color: C.gray }}>{v.duration}</span>
-                      {socialNotion.isPushed(v.n) && <NotionBadge />}
+                      {socialNotion.isPushed(v.number) && <NotionBadge />}
                     </div>
                   </div>
                   <div style={{ fontSize: 10, fontWeight: 500, color: C.grayLight, flexShrink: 0 }}>{v.week}</div>
@@ -129,11 +131,11 @@ export function SocialSection({ socialNotion, conceptAgent }: SocialSectionProps
                       <span style={{ fontSize: 10, color: C.gray }}>Platform: <span style={{ fontWeight: 500, color: C.dark }}>{v.platform}</span></span>
                       <span style={{ fontSize: 10, color: C.gray }}>Duration: <span style={{ fontWeight: 500, color: C.dark }}>{v.duration}</span></span>
                       <div style={{ marginLeft: "auto" }}>
-                        <PushToNotionButton status={socialNotion.status(v.n)} onPush={() => socialNotion.push(v)} />
+                        <PushToNotionButton status={socialNotion.status(v.number)} onPush={() => socialNotion.push(v)} />
                       </div>
                     </div>
 
-                    <ConceptAgentPanel itemId={v.n} agent={conceptAgent} item={v as any} />
+                    <ConceptAgentPanel itemId={v.number} agent={conceptAgent} item={v} />
                   </div>
                 )}
               </div>

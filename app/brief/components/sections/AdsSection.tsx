@@ -1,18 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { C } from "../../lib/colors";
 import { SectionDivider } from "../ui/SectionDivider";
 import { Pill } from "../ui/Pill";
 import { ConceptAgentPanel } from "../ui/ConceptAgentPanel";
+import { ExportToolbar } from "../ui/ExportToolbar";
 import { PushToNotionButton, NotionFilterPills, pushedItemStyle, NotionBadge } from "../../lib/NotionUI";
+import { useAdExport, type ExportFormat, type ExportSpec } from "../../lib/useAdExport";
 import { ads } from "../../data/ads";
-import { adRenderers } from "../../data/ad-renderers";
+import { adRenderers } from "../../data/renderers";
+import type { Ad } from "../../lib/types";
+import type { NotionPushReturn } from "../../lib/useNotionPush";
+import type { ConceptAgentProp } from "../../lib/useConceptAgent";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 interface AdsSectionProps {
-  adNotion: any;
-  adConceptAgent: any;
+  adNotion: NotionPushReturn<Ad>;
+  adConceptAgent: ConceptAgentProp<string>;
 }
 
 export function AdsSection({ adNotion, adConceptAgent }: AdsSectionProps) {
@@ -21,6 +25,12 @@ export function AdsSection({ adNotion, adConceptAgent }: AdsSectionProps) {
   const [expandedAd, setExpandedAd] = useState<string | null>(null);
   const [adVotes, setAdVotes] = useState<Record<string, "up" | "down" | null>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [selectedAds, setSelectedAds] = useState<Set<string>>(new Set());
+  const [hoveredAd, setHoveredAd] = useState<string | null>(null);
+  const [exportFormat, setExportFormat] = useState<ExportFormat>("png");
+  const [exportSpec, setExportSpec] = useState<ExportSpec>("ig-feed");
+  const adRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const { exportSingle, exportBatch, status: exportStatus, progress: exportProgress, error: exportError } = useAdExport(adRefs as React.RefObject<Record<string, HTMLDivElement | null>>, ads);
 
   const segmentFilters = ["All", "Tried ChatGPT", "Time-Poor", "Discovering AI", "Brand Anthem"];
   const voteFilters = ["All", "Upvoted", "Downvoted", "Unrated"] as const;
@@ -34,13 +44,25 @@ export function AdsSection({ adNotion, adConceptAgent }: AdsSectionProps) {
     setTimeout(() => setCopiedId(null), 1500);
   };
 
-  const filteredAds = (() => {
+  const filteredAds = useMemo(() => {
     let result = adFilter === "All" ? ads : ads.filter(a => a.segment === adFilter);
     if (voteFilter === "Upvoted") result = result.filter(a => adVotes[a.number] === "up");
     else if (voteFilter === "Downvoted") result = result.filter(a => adVotes[a.number] === "down");
     else if (voteFilter === "Unrated") result = result.filter(a => !adVotes[a.number]);
-    return adNotion.applyFilter(result, (a: any) => a.number);
-  })();
+    return adNotion.applyFilter(result, (a: Ad) => a.number);
+  }, [adFilter, voteFilter, adVotes, adNotion]);
+
+  const toggleAd = (adNumber: string) => {
+    setSelectedAds(prev => {
+      const next = new Set(prev);
+      if (next.has(adNumber)) next.delete(adNumber);
+      else next.add(adNumber);
+      return next;
+    });
+  };
+
+  // Clear selection when filters change
+  useEffect(() => { setSelectedAds(new Set()); }, [adFilter, voteFilter, adNotion.filter]);
 
   return (
     <div>
@@ -66,12 +88,41 @@ export function AdsSection({ adNotion, adConceptAgent }: AdsSectionProps) {
         <NotionFilterPills value={adNotion.filter} onChange={adNotion.setFilter} Pill={Pill} />
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12 }}>
-        {filteredAds.map((rawAd: any) => {
+      <ExportToolbar
+        selectedCount={selectedAds.size}
+        totalCount={filteredAds.length}
+        format={exportFormat}
+        spec={exportSpec}
+        onFormatChange={setExportFormat}
+        onSpecChange={setExportSpec}
+        onSelectAll={() => setSelectedAds(new Set(filteredAds.map((a: Ad) => a.number)))}
+        onDeselectAll={() => setSelectedAds(new Set())}
+        onExport={() => exportBatch(Array.from(selectedAds), exportFormat, exportSpec)}
+        status={exportStatus}
+        progress={exportProgress}
+        error={exportError}
+      />
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(200px, 1fr))", gap: 12, overflow: "hidden" }}>
+        {filteredAds.map((rawAd: Ad) => {
           const ad = adConceptAgent.apply(rawAd);
           return (
-          <div key={ad.number} style={{ background: C.white, borderRadius: 10, border: `0.5px solid ${C.grayBorder}`, overflow: "hidden", cursor: "pointer", transition: "box-shadow 0.15s", ...pushedItemStyle(adNotion.isPushed(ad.number)) }} onClick={() => setExpandedAd(expandedAd === ad.number ? null : ad.number)}>
-            <div style={{ width: "100%", aspectRatio: "4/5", position: "relative", overflow: "hidden" }}>
+          <div key={ad.number} onMouseEnter={() => setHoveredAd(ad.number)} onMouseLeave={() => setHoveredAd(null)} style={{ background: C.white, borderRadius: 10, border: `0.5px solid ${C.grayBorder}`, overflow: "hidden", minWidth: 0, cursor: "pointer", transition: "all 0.15s", ...pushedItemStyle(adNotion.isPushed(ad.number)), ...(selectedAds.has(ad.number) ? { outline: `2px solid ${C.purple500}`, outlineOffset: -2 } : {}) }} onClick={() => setExpandedAd(expandedAd === ad.number ? null : ad.number)}>
+            <div ref={(el) => { adRefs.current[ad.number] = el; }} style={{ width: "100%", aspectRatio: "4/5", position: "relative", overflow: "hidden" }}>
+              {/* Selection checkbox — excluded from export via data-export-ignore */}
+              <div data-export-ignore="true" style={{
+                position: "absolute", top: 6, left: 6, zIndex: 2,
+                opacity: selectedAds.size > 0 || hoveredAd === ad.number ? 1 : 0,
+                transition: "opacity 0.15s",
+              }}>
+                <input
+                  type="checkbox"
+                  checked={selectedAds.has(ad.number)}
+                  onChange={(e) => { e.stopPropagation(); toggleAd(ad.number); }}
+                  onClick={(e) => e.stopPropagation()}
+                  style={{ accentColor: C.purple500, width: 16, height: 16, cursor: "pointer" }}
+                />
+              </div>
               {adRenderers[ad.number] ? adRenderers[ad.number]() : (
                 <div style={{ width: "100%", height: "100%", padding: "20px 18px", display: "flex", flexDirection: "column", justifyContent: "space-between", background: ad.bg === "dark" ? C.purple900 : C.ivory }}>
                   <div>
@@ -93,6 +144,11 @@ export function AdsSection({ adNotion, adConceptAgent }: AdsSectionProps) {
                   {adNotion.isPushed(ad.number) && <NotionBadge />}
                 </div>
                 <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+                  <button onClick={(e) => { e.stopPropagation(); exportSingle(ad.number, exportFormat, exportSpec); }} style={{
+                    border: "none", background: "transparent", borderRadius: 4, padding: "3px 5px", cursor: "pointer", display: "flex", alignItems: "center", transition: "all 0.15s",
+                  }} title={`Export as ${exportFormat.toUpperCase()}`}>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke={C.grayLight} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" /></svg>
+                  </button>
                   <button onClick={(e) => { e.stopPropagation(); handleVote(ad.number, "up"); }} style={{
                     border: "none", background: adVotes[ad.number] === "up" ? C.tealBg : "transparent", borderRadius: 4, padding: "3px 5px", cursor: "pointer", display: "flex", alignItems: "center", transition: "all 0.15s",
                   }} title="Upvote">
@@ -115,10 +171,10 @@ export function AdsSection({ adNotion, adConceptAgent }: AdsSectionProps) {
                 <div style={{ fontSize: 10, fontWeight: 500, color: C.purple500, marginBottom: 2 }}>CTA</div>
                 <div style={{ fontSize: 11, color: C.dark }}>{ad.cta}</div>
                 <div style={{ display: "flex", gap: 4, marginTop: 6 }}>
-                  {ad.tags.map((t: any, i: number) => <span key={i} style={{ fontSize: 9, fontWeight: 500, padding: "1px 6px", borderRadius: 3, background: C.purple100, color: C.purple500 }}>{t}</span>)}
+                  {ad.tags.map((t: string, i: number) => <span key={i} style={{ fontSize: 9, fontWeight: 500, padding: "1px 6px", borderRadius: 3, background: C.purple100, color: C.purple500 }}>{t}</span>)}
                 </div>
                 <div style={{ fontSize: 10, fontWeight: 500, color: C.purple500, marginTop: 10, marginBottom: 4 }}>Meta ad copy</div>
-                {ad.metaCopy.map((copy: any, ci: number) => {
+                {ad.metaCopy.map((copy: string, ci: number) => {
                   const copyId = `${ad.number}-${ci}`;
                   return (
                     <div key={ci} style={{ display: "flex", alignItems: "flex-start", gap: 6, marginBottom: 4, background: C.grayRow, borderRadius: 6, padding: "6px 8px" }}>
@@ -138,7 +194,7 @@ export function AdsSection({ adNotion, adConceptAgent }: AdsSectionProps) {
                   <PushToNotionButton status={adNotion.status(ad.number)} onPush={() => adNotion.push(ad)} />
                 </div>
 
-                <ConceptAgentPanel itemId={ad.number} agent={adConceptAgent} item={ad as any} />
+                <ConceptAgentPanel itemId={ad.number} agent={adConceptAgent} item={ad} />
               </div>
             )}
           </div>

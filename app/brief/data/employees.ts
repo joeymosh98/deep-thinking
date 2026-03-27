@@ -1,7 +1,4 @@
 import type { Employee } from "../lib/types";
-import { NOVA_IDENTITY } from "../../api/lib/nova-prompt";
-import { ATLAS_IDENTITY } from "../../api/lib/atlas-prompt";
-import { IRIS_IDENTITY } from "../../api/lib/iris-prompt";
 
 export const employees: Employee[] = [
   /* ─── Human team ─── */
@@ -89,7 +86,7 @@ export const employees: Employee[] = [
         apiRoutes: [],
       },
     ],
-    systemPrompt: NOVA_IDENTITY,
+    skillKey: "nova",
   },
   {
     name: "Atlas",
@@ -148,7 +145,7 @@ export const employees: Employee[] = [
         apiRoutes: [],
       },
     ],
-    systemPrompt: ATLAS_IDENTITY,
+    skillKey: "atlas",
   },
   {
     name: "Iris",
@@ -190,6 +187,104 @@ export const employees: Employee[] = [
         ],
       },
     ],
-    systemPrompt: IRIS_IDENTITY,
+    skillKey: "iris",
+  },
+  {
+    name: "Mika",
+    role: "Digital Creative Designer",
+    type: "digital",
+    avatar: "/employees/mika.png",
+    ownership: ["Ad Creative", "Landing Pages"],
+    bio: "Mika is Tutero's one-person creative studio. She comes up with the idea, writes the copy, designs the visual, codes the asset, and delivers it ready to post or deploy. She doesn't just suggest — she makes things. She builds typography-driven ads in HTML/CSS, generates photorealistic imagery via Nano Banana 2, and composites the two together for hero images and social posts. She knows the brand system cold — #832EC5 purple, Satoshi font, sentence case, no stock photography, no corporate softeners. Every piece she ships passes her output checklist before delivery. She works seamlessly with Nova (who briefs her on copy angles), Atlas (who provides SEO context for blog imagery), and Iris (who handles standalone image generation). Mika's specialty is the composited asset: an AI-generated photograph as the visual foundation with coded brand typography layered on top.",
+    model: "Claude Opus 4.6 (claude-opus-4-6) + Nano Banana 2 (google/gemini-3.1-flash-image-preview)",
+    capabilities: [
+      {
+        name: "Create Ad Creatives",
+        description: "Designs static ad creatives for Facebook/Instagram — typography-driven, composited, or coded visuals. Delivers 1080×1350 (4:5) PNGs with caption copy.",
+        status: "live",
+        modes: [
+          { name: "Typography", description: "Headline-driven ad — coded in HTML/CSS with brand typography, no photography" },
+          { name: "Composited", description: "AI-generated photo background + branded text overlay with gradient" },
+          { name: "Product mockup", description: "Coded comparison or UI mockup — ChatGPT vs Tutero, feature demos" },
+        ],
+        apiRoutes: [],
+      },
+      {
+        name: "Create Social Posts",
+        description: "Designs social media content — static images, carousel slides, story frames. Platform-optimised for TikTok, Instagram, and YouTube Shorts.",
+        status: "live",
+        modes: [
+          { name: "Static post", description: "Single image for feed — 1080×1080 or 1080×1350" },
+          { name: "Carousel", description: "Multi-slide educational or promotional sequence" },
+          { name: "Thumbnail", description: "Video thumbnail / cover frame for TikTok, Reels, Shorts" },
+        ],
+        apiRoutes: [],
+      },
+      {
+        name: "Create Hero Images",
+        description: "Designs hero visuals for landing pages, email headers, and feature announcements. Composited assets combining Nano Banana 2 imagery with brand overlays.",
+        status: "live",
+        modes: [
+          { name: "Landing hero", description: "Wide format hero with negative space for UI elements" },
+          { name: "Email header", description: "600px wide email-safe graphic" },
+          { name: "Feature announce", description: "Announcement visual for new features or launches" },
+        ],
+        apiRoutes: [],
+      },
+    ],
+    skillKey: "mika",
+  },
+  {
+    name: "Zara",
+    role: "Social Media Expert",
+    type: "digital",
+    avatar: "/employees/zara.png",
+    ownership: ["Organic Social", "Social Statics"],
+    bio: "Zara is Tutero's social media native. She doesn't think in brand assets — she thinks in feeds, algorithms, and scroll psychology. Where Mika creates polished composited ads, Zara creates content that feels like it belongs in your feed, not like it's interrupting it. She knows why carousels outperform statics on educational content, why the first frame is the only frame that matters on TikTok, and why a candid classroom photo with 4 words will outperform a gradient overlay with 40. She generates images via Nano Banana 2 but prompts for candid energy — documentary style, available light, slight grain — because social audiences can smell a stock photo from three swipes away. She writes captions that earn saves, designs for grid cohesion, and never puts a CTA button on an image because she knows that's what kills organic reach. She pairs with Tara (who leads video) to create static companions for video content — thumbnails, stat graphics, carousel breakdowns of video topics. Her north star: if it looks like an ad, redesign it.",
+    model: "Claude Opus 4.6 (claude-opus-4-6) + Nano Banana 2 (google/gemini-3.1-flash-image-preview)",
+    capabilities: [
+      {
+        name: "Create Social Statics",
+        description: "Designs platform-native static posts for Instagram, TikTok, and LinkedIn. Content that belongs in the feed, not brand assets disguised as posts.",
+        status: "live",
+        modes: [
+          { name: "Stat graphic", description: "Bold data point as the visual — numbers do the talking" },
+          { name: "Lifestyle post", description: "Candid Nano Banana 2 photo with minimal text overlay" },
+          { name: "Quote/insight", description: "Typography on clean background — one provocative idea" },
+          { name: "Before/after", description: "Side-by-side transformation or comparison" },
+        ],
+        apiRoutes: [],
+      },
+      {
+        name: "Create Carousels",
+        description: "Multi-slide educational or promotional carousels. One idea per slide, strong hook on slide 1, save-worthy content throughout.",
+        status: "live",
+        modes: [
+          { name: "Educational", description: "Teach something in 5-8 slides — tips, steps, breakdown" },
+          { name: "Showcase", description: "Product walkthrough or feature tour as swipeable slides" },
+          { name: "Story", description: "Narrative arc — problem → insight → solution → CTA in caption" },
+        ],
+        apiRoutes: [],
+      },
+      {
+        name: "Create Thumbnails",
+        description: "Video thumbnails and cover frames for TikTok, Reels, and Shorts. High-contrast, immediately readable at small size, 3-5 word hooks.",
+        status: "live",
+        modes: [
+          { name: "Face + hook", description: "Composited — expressive face with bold text hook" },
+          { name: "Screen + result", description: "Screen recording frame with outcome preview" },
+          { name: "Text-only", description: "Bold typography thumbnail — provocative question or stat" },
+        ],
+        apiRoutes: [],
+      },
+      {
+        name: "Grid Planning",
+        description: "Plans Instagram grid layout — alternating dark/light, photo/graphic, ensuring visual variety and cohesion across 9-12 posts.",
+        status: "coming-soon",
+        modes: [],
+        apiRoutes: [],
+      },
+    ],
+    skillKey: "zara",
   },
 ];

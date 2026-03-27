@@ -374,8 +374,8 @@ export function LandingSection() {
             borderBottom: i < landingSections.length - 1 ? `0.5px solid ${C.grayBorder}` : "none",
             background: i % 2 === 1 ? C.grayRow : "transparent",
           }}>
-            <span style={{ fontSize: 9, fontWeight: 500, color: C.purple400, minWidth: 14 }}>{s.n}</span>
-            <span style={{ fontSize: 12, fontWeight: 500, color: C.dark }}>{s.t}</span>
+            <span style={{ fontSize: 9, fontWeight: 500, color: C.purple400, minWidth: 14 }}>{s.number}</span>
+            <span style={{ fontSize: 12, fontWeight: 500, color: C.dark }}>{s.title}</span>
           </div>
         ))}
       </div>

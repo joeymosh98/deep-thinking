@@ -15,10 +15,12 @@ import { ConceptAgentPanel } from "../ui/ConceptAgentPanel";
 import { MarkdownArticle } from "../ui/MarkdownArticle";
 import { blogArticles } from "../../data/blog-articles";
 import type { WrittenArticle, BlogArticle } from "../../lib/types";
-/* eslint-disable @typescript-eslint/no-explicit-any */
+import type { NotionPushReturn } from "../../lib/useNotionPush";
+import type { ConceptAgentProp } from "../../lib/useConceptAgent";
+
 interface BlogSectionProps {
-  blogNotion: any;
-  blogConceptAgent: any;
+  blogNotion: NotionPushReturn<BlogArticle>;
+  blogConceptAgent: ConceptAgentProp<string>;
   seoArticleStatuses: Record<string, string>;
   setSeoArticleStatuses: React.Dispatch<React.SetStateAction<Record<string, string>>>;
   writtenArticles: Record<string, WrittenArticle>;
@@ -76,7 +78,7 @@ export function BlogSection({
       const clusterMatch = blogClusterF === "All" || a.cluster === blogClusterF;
       return funnelMatch && clusterMatch;
     }),
-    (a: any) => a.title,
+    (a: BlogArticle) => a.title,
   );
 
   return (
@@ -108,7 +110,7 @@ export function BlogSection({
 
       {/* Article cards */}
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        {filteredArticles.map((rawA: any, idx: number) => {
+        {filteredArticles.map((rawA: BlogArticle, idx: number) => {
           const a = blogConceptAgent.apply(rawA);
           const st = seoArticleStatuses[rawA.title] || "Idea";
           const sc = getStatusColor(st);
@@ -253,7 +255,7 @@ export function BlogSection({
                         </div>
                       )}
 
-                      <ConceptAgentPanel itemId={rawA.title} agent={blogConceptAgent} item={rawA as any} placeholder="e.g. Make the title more SEO-friendly, add a section about differentiation..." />
+                      <ConceptAgentPanel itemId={rawA.title} agent={blogConceptAgent} item={rawA as Record<string, unknown>} placeholder="e.g. Make the title more SEO-friendly, add a section about differentiation..." />
                     </>
                   )}
 

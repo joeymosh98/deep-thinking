@@ -73,14 +73,24 @@ export function extractJson<T = Record<string, unknown>>(text: string, context?:
     repaired += '"';
   }
 
-  // Close any open arrays/objects by scanning what's still open
-  // Simple approach: close with the needed braces
-  // First, strip any trailing partial key/value (e.g. `"key": "partial val`)
-  // by finding the last complete value
+  // Strip trailing partial key/value pairs by finding the last complete value.
+  // Use a wide window (2000 chars) since Zara's render specs can be very large.
   const lastComplete = repaired.lastIndexOf(",");
   const lastBrace = Math.max(repaired.lastIndexOf("}"), repaired.lastIndexOf("]"));
-  if (lastComplete > lastBrace && lastComplete > repaired.length - 200) {
+  if (lastComplete > lastBrace && lastComplete > repaired.length - 2000) {
     repaired = repaired.substring(0, lastComplete);
+  }
+
+  // Secondary cleanup: if the last properly-closed structure is further back,
+  // trim to that point to avoid dangling partial values after the comma trim
+  const lastProperClose = Math.max(
+    repaired.lastIndexOf('"}'),
+    repaired.lastIndexOf('"]'),
+    repaired.lastIndexOf("}}"),
+    repaired.lastIndexOf("]}"),
+  );
+  if (lastProperClose > repaired.length * 0.8 && lastProperClose > lastBrace) {
+    repaired = repaired.substring(0, lastProperClose + 1);
   }
 
   // Count open brackets/braces that need closing

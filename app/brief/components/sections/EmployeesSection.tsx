@@ -4,6 +4,8 @@ import { useState } from "react";
 import { C } from "../../lib/colors";
 import { employees } from "../../data/employees";
 import { SectionDivider } from "../ui/SectionDivider";
+import { BrainMap } from "../ui/BrainMap";
+import { useSkillManifest } from "../../lib/useSkillManifest";
 import type { Employee, Capability } from "../../lib/types";
 
 function CapabilityCard({ cap }: { cap: Capability }) {
@@ -74,9 +76,9 @@ function CapabilityCard({ cap }: { cap: Capability }) {
   );
 }
 
-function DigitalEmployeeCard({ emp }: { emp: Employee }) {
+function DigitalEmployeeCard({ emp, skillFiles }: { emp: Employee; skillFiles?: { relativePath: string; displayName: string; sizeBytes: number; sections: string[]; isShared: boolean }[] }) {
   const [showDetails, setShowDetails] = useState(false);
-  const hasDetails = emp.model || emp.capabilities?.length || emp.systemPrompt;
+  const hasDetails = emp.model || emp.capabilities?.length || emp.skillKey;
 
   return (
     <div style={{
@@ -161,6 +163,20 @@ function DigitalEmployeeCard({ emp }: { emp: Employee }) {
         ))}
       </div>
 
+      {/* Brain Map — always visible for digital employees with skill files */}
+      {skillFiles && skillFiles.length > 0 && (
+        <div style={{ marginTop: 4 }}>
+          <div style={{ fontSize: 10, fontWeight: 500, color: C.grayLight, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 8 }}>
+            Brain — skill files
+          </div>
+          <BrainMap
+            employeeName={emp.name}
+            avatar={emp.avatar}
+            files={skillFiles}
+          />
+        </div>
+      )}
+
       {/* Technical Details toggle */}
       {hasDetails && (
         <>
@@ -207,26 +223,45 @@ function DigitalEmployeeCard({ emp }: { emp: Employee }) {
                 </div>
               )}
 
-              {/* System Prompt */}
-              {emp.systemPrompt && (
+              {/* Skill file list */}
+              {skillFiles && skillFiles.length > 0 && (
                 <div>
-                  <div style={{ fontSize: 10, fontWeight: 500, color: C.grayLight, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>System Prompt</div>
-                  <pre style={{
-                    background: C.dark,
-                    color: "#E0E0E0",
-                    borderRadius: 8,
-                    padding: 14,
-                    fontSize: 11,
-                    lineHeight: 1.6,
-                    whiteSpace: "pre-wrap",
-                    wordBreak: "break-word",
-                    overflowX: "auto",
-                    maxHeight: 300,
-                    overflowY: "auto",
-                    margin: 0,
-                  }}>
-                    {emp.systemPrompt}
-                  </pre>
+                  <div style={{ fontSize: 10, fontWeight: 500, color: C.grayLight, textTransform: "uppercase", letterSpacing: "0.06em", marginBottom: 6 }}>Skill Files</div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                    {skillFiles.map(f => (
+                      <div key={f.relativePath} style={{
+                        display: "flex",
+                        alignItems: "center",
+                        gap: 8,
+                        padding: "6px 10px",
+                        background: f.isShared ? C.grayRow : C.purple50,
+                        borderRadius: 6,
+                        border: `0.5px solid ${f.isShared ? C.grayBorder : C.purple100}`,
+                      }}>
+                        <span style={{ fontSize: 10, fontFamily: "monospace", color: f.isShared ? C.gray : C.purple500, fontWeight: 500 }}>
+                          {f.relativePath}
+                        </span>
+                        <span style={{ fontSize: 9, color: C.grayLight }}>
+                          {(f.sizeBytes / 1024).toFixed(1)}KB
+                        </span>
+                        {f.isShared && (
+                          <span style={{
+                            fontSize: 8,
+                            fontWeight: 500,
+                            padding: "1px 5px",
+                            borderRadius: 3,
+                            background: C.amberBg,
+                            color: C.amber,
+                          }}>
+                            shared
+                          </span>
+                        )}
+                        <span style={{ fontSize: 9, color: C.grayLight, marginLeft: "auto" }}>
+                          {f.sections.length} sections
+                        </span>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
@@ -240,6 +275,7 @@ function DigitalEmployeeCard({ emp }: { emp: Employee }) {
 export function EmployeesSection() {
   const humanEmployees = employees.filter(e => e.type === "human");
   const digitalEmployees = employees.filter(e => e.type === "digital");
+  const { manifests, loading } = useSkillManifest();
 
   return (
     <div>
@@ -320,9 +356,16 @@ export function EmployeesSection() {
 
       {/* Digital employees */}
       <SectionDivider label="Digital employees" />
+      {loading && (
+        <div style={{ fontSize: 11, color: C.grayLight, padding: "8px 0" }}>Loading skill manifests...</div>
+      )}
       <div style={{ display: "flex", flexDirection: "column", gap: 10, marginBottom: 20 }}>
         {digitalEmployees.map(emp => (
-          <DigitalEmployeeCard key={emp.name} emp={emp} />
+          <DigitalEmployeeCard
+            key={emp.name}
+            emp={emp}
+            skillFiles={emp.skillKey && manifests ? manifests[emp.skillKey]?.files : undefined}
+          />
         ))}
       </div>
     </div>

@@ -1,18 +1,10 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
-import { IRIS_IDENTITY, IRIS_MODEL } from "../../lib/iris-prompt";
-import { extractJson } from "../../lib/extract-json";
+import { callEmployeeJson, requireApiKey } from "../../lib/call-employee";
 import { generateWithNanaBanana } from "../../lib/nano-banana";
 import { writeFile, mkdir } from "fs/promises";
 import path from "path";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-const SYSTEM_PROMPT = `${IRIS_IDENTITY}
-
----
-
-## CURRENT TASK: Blog Image Prompts (Batch)
+const TASK = `Blog Image Prompts (Batch)
 
 You are generating Nano Banana 2 prompts for all image placeholders in a finalized blog article. Each placeholder follows the format: ![Image: description](image-placeholder).
 
@@ -25,24 +17,26 @@ Task-specific rules:
 - Match the image to the surrounding article context — read the section the placeholder appears in
 - No text, logos, or UI elements in the image`;
 
-/** Create a filename-safe slug from a caption */
-function captionToFilename(caption: string, index: number): string {
-  const slug = caption
+/** Create a filename-safe slug from a string */
+function slugify(text: string, maxLen = 80): string {
+  return text
     .toLowerCase()
     .replace(/['']/g, "")
     .replace(/[^a-z0-9\s-]/g, "")
     .replace(/\s+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "")
-    .substring(0, 60);
-  return `blog-${index + 1}-${slug}`;
+    .substring(0, maxLen);
+}
+
+/** Create a filename from a caption */
+function captionToFilename(caption: string, index: number): string {
+  return `blog-${index + 1}-${slugify(caption, 60)}`;
 }
 
 export async function POST(req: NextRequest) {
   try {
-    if (!process.env.ANTHROPIC_API_KEY) {
-      return NextResponse.json({ error: "ANTHROPIC_API_KEY not configured" }, { status: 500 });
-    }
+    requireApiKey();
     if (!process.env.OPENROUTER_API_KEY) {
       return NextResponse.json({ error: "OPENROUTER_API_KEY not configured" }, { status: 500 });
     }
@@ -103,21 +97,17 @@ For each placeholder, generate a prompt. Return ONLY valid JSON (no explanatory 
   ]
 }`;
 
-    const message = await anthropic.messages.create({
-      model: IRIS_MODEL,
-      max_tokens: 4096,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userPrompt }],
+    const { data: result } = await callEmployeeJson<{ imagePrompts: Array<{ caption: string; prompt: string; placement: string }> }>({
+      employee: "iris",
+      task: TASK,
+      userPrompt,
+      maxTokens: 4096,
+      context: "images",
     });
 
-    if (message.stop_reason === "max_tokens") {
-      console.warn("[images] Response truncated (max_tokens hit)");
-    }
-    const text = message.content[0].type === "text" ? message.content[0].text : "";
-    const result = extractJson<{ imagePrompts: Array<{ caption: string; prompt: string; placement: string }> }>(text, "images");
-
-    // Step 2: Generate actual images with Nano Banana 2 and save to /public/blog-images/
-    const blogImagesDir = path.join(process.cwd(), "public", "blog-images");
+    // Step 2: Generate actual images with Nano Banana 2 and save to /public/blog-images/<article-slug>/
+    const articleSlug = slugify(article.title);
+    const blogImagesDir = path.join(process.cwd(), "public", "blog-images", articleSlug);
     await mkdir(blogImagesDir, { recursive: true });
 
     let updatedMarkdown = markdownText;
@@ -142,7 +132,7 @@ For each placeholder, generate a prompt. Return ONLY valid JSON (no explanatory 
 
         await writeFile(filePath, Buffer.from(imageBase64, "base64"));
 
-        const imagePath = `/blog-images/${filename}`;
+        const imagePath = `/blog-images/${articleSlug}/${filename}`;
 
         // Replace placeholder in markdown with real image path
         const escapedCaption = img.caption.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");

@@ -10,11 +10,12 @@ import { FilterPillGroup } from "../ui/FilterPillGroup";
 import { ConceptAgentPanel } from "../ui/ConceptAgentPanel";
 import { PushToNotionButton, NotionFilterPills, pushedItemStyle, NotionBadge } from "../../lib/NotionUI";
 import type { RedditStrategy } from "../../lib/types";
+import type { NotionPushReturn } from "../../lib/useNotionPush";
+import type { ConceptAgentProp } from "../../lib/useConceptAgent";
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
 interface RedditSectionProps {
-  redditNotion: any;
-  redditConceptAgent: any;
+  redditNotion: NotionPushReturn<RedditStrategy>;
+  redditConceptAgent: ConceptAgentProp<number>;
 }
 
 /* ─── Component ─── */
@@ -41,7 +42,7 @@ export function RedditSection({ redditNotion, redditConceptAgent }: RedditSectio
   const redditStatusOptions = ["All", "Idea", "Approved", "In Progress", "Complete"];
   const filteredReddit = redditNotion.applyFilter(
     redditStrategies.filter(s => redditStatusF === "All" || s.status === redditStatusF),
-    (s: any) => s.id,
+    (s: RedditStrategy) => s.id,
   );
 
   /* ─── JSX ─── */
@@ -66,7 +67,7 @@ export function RedditSection({ redditNotion, redditConceptAgent }: RedditSectio
 
       {/* Strategy cards */}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {filteredReddit.map((rawS: any) => {
+        {filteredReddit.map((rawS: RedditStrategy) => {
           const s = redditConceptAgent.apply(rawS);
           const riskColor = s.risk.startsWith("Low") ? { color: C.green, bg: C.greenBg } : s.risk.startsWith("Medium") ? { color: C.amber, bg: C.amberBg } : { color: C.coral, bg: C.coralBg };
           const statusOptions = ["Idea", "Approved", "In Progress", "Complete"];
@@ -136,7 +137,7 @@ export function RedditSection({ redditNotion, redditConceptAgent }: RedditSectio
                     </div>
                   </div>
 
-                  <ConceptAgentPanel itemId={s.id} agent={redditConceptAgent} item={s as any} placeholder="e.g. Make the approach more authentic, focus on building trust first..." />
+                  <ConceptAgentPanel itemId={s.id} agent={redditConceptAgent} item={s as Record<string, unknown>} placeholder="e.g. Make the approach more authentic, focus on building trust first..." />
                 </div>
               )}
             </div>

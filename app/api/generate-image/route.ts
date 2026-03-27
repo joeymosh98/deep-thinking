@@ -1,10 +1,11 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
-import { IRIS_IDENTITY, IRIS_MODEL } from "../lib/iris-prompt";
+import { loadSkill } from "../lib/skill-loader";
 import { generateWithNanaBanana } from "../lib/nano-banana";
 import { extractJson } from "../lib/extract-json";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const iris = loadSkill("iris");
 
 /* ─── Style contexts ─── */
 
@@ -141,7 +142,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Step 1: Iris writes the optimised prompt
-    const systemPrompt = `${IRIS_IDENTITY}
+    const systemPrompt = `${iris.identity}
 
 ---
 
@@ -150,7 +151,7 @@ export async function POST(req: NextRequest) {
     const userPrompt = buildIrisPrompt(body);
 
     const message = await anthropic.messages.create({
-      model: IRIS_MODEL,
+      model: iris.model,
       max_tokens: 1024,
       system: systemPrompt,
       messages: [{ role: "user", content: userPrompt }],

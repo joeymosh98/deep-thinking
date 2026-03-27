@@ -1,15 +1,7 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { NextRequest, NextResponse } from "next/server";
-import { ATLAS_IDENTITY, ATLAS_MODEL } from "../../lib/atlas-prompt";
-import { extractJson } from "../../lib/extract-json";
+import { callEmployeeJson } from "../../lib/call-employee";
+import { createRouteHandler } from "../../lib/route-handler";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-const SYSTEM_PROMPT = `${ATLAS_IDENTITY}
-
----
-
-## CURRENT TASK: Blog SEO Review
+const TASK = `Blog SEO Review
 
 You are reviewing a blog article brief for SEO potential before it goes into production. Your job is to assess the brief's SEO viability and provide actionable intelligence that will guide the content plan.
 
@@ -22,35 +14,33 @@ Task-specific rules:
 - This analysis feeds directly into the SEO Plan step — be specific enough that the planner can act on every point
 - Domain is tutero.ai, market is AU (unless the article brief indicates otherwise)`;
 
-export async function POST(req: NextRequest) {
-  try {
-    if (!process.env.ANTHROPIC_API_KEY) {
-      return NextResponse.json({ error: "ANTHROPIC_API_KEY not configured" }, { status: 500 });
+export const POST = createRouteHandler({
+  name: "seo-review",
+  handler: async (body) => {
+    const { article } = body;
+    if (!(article as Record<string, unknown>)?.title) {
+      throw new Error("Missing article data");
     }
-
-    const { article } = await req.json();
-    if (!article?.title) {
-      return NextResponse.json({ error: "Missing article data" }, { status: 400 });
-    }
+    const a = article as Record<string, string | string[]>;
 
     const userPrompt = `Review this blog article brief for SEO potential.
 
-Title: "${article.title}"
-Target keyword: "${article.keyword}"
-Keyword cluster: ${article.cluster}
-Funnel stage: ${article.funnel}
-Target word count: ${article.wordCount}
+Title: "${a.title}"
+Target keyword: "${a.keyword}"
+Keyword cluster: ${a.cluster}
+Funnel stage: ${a.funnel}
+Target word count: ${a.wordCount}
 
 Writing brief:
-${article.brief}
+${a.brief}
 
 Proposed outline:
-${((article.outline ?? []) as string[]).map((h: string, i: number) => `  ${i + 1}. ${h}`).join("\n")}
+${((a.outline ?? []) as string[]).map((h: string, i: number) => `  ${i + 1}. ${h}`).join("\n")}
 
 Internal links planned:
-${((article.internalLinks ?? []) as string[]).map((l: string) => `  - ${l}`).join("\n")}
+${((a.internalLinks ?? []) as string[]).map((l: string) => `  - ${l}`).join("\n")}
 
-CTA: "${article.cta}"
+CTA: "${a.cta}"
 
 Analyze this brief and return ONLY valid JSON (no explanatory text, no code fences). Schema:
 {
@@ -69,27 +59,17 @@ Analyze this brief and return ONLY valid JSON (no explanatory text, no code fenc
   "recommendations": ["Ordered list of specific, actionable recommendations for the content plan"]
 }`;
 
-    const message = await anthropic.messages.create({
-      model: ATLAS_MODEL,
-      max_tokens: 4096,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userPrompt }],
+    const { data: result } = await callEmployeeJson<{ seoAnalysis?: { keywordViability?: string } }>({
+      employee: "atlas",
+      task: TASK,
+      userPrompt,
+      maxTokens: 4096,
+      context: "seo-review",
     });
 
-    if (message.stop_reason === "max_tokens") {
-      console.warn("[seo-review] Response truncated (max_tokens hit)");
-    }
-    const text = message.content[0].type === "text" ? message.content[0].text : "";
-    const result = extractJson<{ seoAnalysis?: { keywordViability?: string }; keywordStrategy?: Record<string, unknown>; contentGaps?: string[]; recommendations?: string[] }>(text, "seo-review");
-
-    return NextResponse.json({
-      success: true,
+    return {
       summary: result.seoAnalysis?.keywordViability?.substring(0, 120) || "SEO review complete",
       data: result,
-    });
-  } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : "Unknown error";
-    console.error("Auto-blog seo-review failed:", msg);
-    return NextResponse.json({ error: msg }, { status: 500 });
-  }
-}
+    };
+  },
+});

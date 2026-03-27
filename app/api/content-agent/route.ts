@@ -1,12 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
-import { NOVA_IDENTITY, NOVA_MODEL } from "../lib/nova-prompt";
+import { loadSkill } from "../lib/skill-loader";
 import { extractJson } from "../lib/extract-json";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const nova = loadSkill("nova");
 
 const CONTENT_SYSTEMS: Record<string, string> = {
-  ad: `${NOVA_IDENTITY}
+  ad: `${nova.identity}
 
 ---
 
@@ -23,7 +24,7 @@ Task-specific rules:
 - CTAs should draw from the approved CTA list or be equally specific to tutero.ai
 - Match the ad to the correct audience segment psychology (ChatGPT switchers, time-poor, discovering AI, school leaders)`,
 
-  blog: `${NOVA_IDENTITY}
+  blog: `${nova.identity}
 
 ---
 
@@ -40,7 +41,7 @@ Task-specific rules:
 - Blog content should subtly weave in competitive positioning without naming competitors
 - Objection reframes should be embedded naturally in the content where relevant`,
 
-  reddit: `${NOVA_IDENTITY}
+  reddit: `${nova.identity}
 
 ---
 
@@ -132,7 +133,7 @@ export async function POST(req: NextRequest) {
     const userPrompt = buildUserPrompt(content, contentType, mode, feedback);
 
     const message = await anthropic.messages.create({
-      model: NOVA_MODEL,
+      model: nova.model,
       max_tokens: 1024,
       system: systemPrompt,
       messages: [{ role: "user", content: userPrompt }],

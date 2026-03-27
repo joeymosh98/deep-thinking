@@ -1,15 +1,12 @@
 "use client";
 
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { C } from "./lib/colors";
 import { useNotionPush } from "./lib/useNotionPush";
-import { useConceptAgent } from "./lib/useConceptAgent";
+import { useConceptAgent, type ConceptAgentProp } from "./lib/useConceptAgent";
+import { useZaraFeedback } from "./lib/useZaraFeedback";
 import type { SectionId, WrittenArticle } from "./lib/types";
 import { Pill } from "./components/ui/Pill";
-
-/* ─── Data imports (for hook initialisation) ─── */
-import { videos } from "./data/videos";
-import { ads } from "./data/ads";
 
 /* ─── Section components ─── */
 import { OverviewSection } from "./components/sections/OverviewSection";
@@ -24,6 +21,7 @@ import { BlogSection } from "./components/sections/BlogSection";
 import { AutomationsSection } from "./components/sections/AutomationsSection";
 import { WorkflowsSection } from "./components/sections/WorkflowsSection";
 import { EmployeesSection } from "./components/sections/EmployeesSection";
+import { StaticsSection } from "./components/sections/StaticsSection";
 
 /* ─── Section navigation ─── */
 const sectionLabels: Record<SectionId, string> = {
@@ -31,6 +29,7 @@ const sectionLabels: Record<SectionId, string> = {
   metrics: "Intelligence",
   brand: "Brand System",
   social: "Organic Social",
+  statics: "Social Statics",
   reddit: "Reddit",
   ads: "Ad Creative",
   landing: "Landing Pages",
@@ -43,7 +42,7 @@ const sectionLabels: Record<SectionId, string> = {
 
 const navGroups: { label: string; sections: SectionId[] }[] = [
   { label: "Core", sections: ["overview", "metrics", "brand"] },
-  { label: "Execution", sections: ["social", "reddit", "ads", "landing", "seo", "blog"] },
+  { label: "Execution", sections: ["social", "statics", "reddit", "ads", "landing", "seo", "blog"] },
   { label: "Systems", sections: ["automations", "workflows"] },
   { label: "Team", sections: ["employees"] },
 ];
@@ -72,10 +71,51 @@ class SectionErrorBoundary extends React.Component<
   }
 }
 
-/* ─── Stable extraPayload references (hoisted to avoid re-creating on every render) ─── */
+/* ─── Stable references (hoisted to module level — these are pure functions that don't close over component state) ─── */
 const AD_EXTRA_PAYLOAD = { contentType: "ad" } as const;
 const BLOG_EXTRA_PAYLOAD = { contentType: "blog" } as const;
 const REDDIT_EXTRA_PAYLOAD = { contentType: "reddit" } as const;
+
+// Notion push projections
+const getVideoPayload = (video: { number: number }) => ({ video });
+const getVideoId = (video: { number: number }) => video.number;
+const getAdPayload = (ad: { number: string }) => ({ ad });
+const getAdId = (ad: { number: string }) => ad.number;
+const getRedditPayload = (strategy: { id: number; title: string; subreddit: string; approach: string; risk: string; status: string; owner: string }) => ({ strategy });
+const getRedditId = (strategy: { id: number }) => strategy.id;
+const getArticlePayload = (article: { title: string; keyword: string; cluster: string; funnel: string; owner: string; brief: string; outline: string[]; internalLinks: string[]; cta: string; wordCount: string }) => ({ article });
+const getArticleId = (article: { title: string }) => article.title;
+const getStaticPayload = (s: { id: string }) => ({ static: s });
+const getStaticId = (s: { id: string }) => s.id;
+
+// Concept agent projections
+const getVideoN = (v: { number: number }) => v.number;
+const getAgentFields = (result: Record<string, unknown>) => ({
+  title: result.title as string,
+  hook: result.hook as string,
+  desc: result.desc as string,
+  goal: result.goal as string,
+});
+const getAdNumber = (ad: Record<string, unknown>) => ad.number as string;
+const getAdAgentFields = (result: Record<string, unknown>) => ({
+  headline: result.headline as string,
+  sub: result.sub as string,
+  concept: result.concept as string,
+  visual: result.visual as string,
+  cta: result.cta as string,
+});
+const getBlogId = (a: Record<string, unknown>) => a.title as string;
+const getBlogAgentFields = (result: Record<string, unknown>) => ({
+  title: result.title as string,
+  brief: result.brief as string,
+  outline: result.outline as string[],
+  cta: result.cta as string,
+});
+const getRedditAgentId = (s: Record<string, unknown>) => s.id as number;
+const getRedditAgentFields = (result: Record<string, unknown>) => ({
+  title: result.title as string,
+  approach: result.approach as string,
+});
 
 /* ─── MAIN COMPONENT ─── */
 export default function ProjectBrief() {
@@ -88,6 +128,18 @@ export default function ProjectBrief() {
   const [writtenArticles, setWrittenArticles] = useState<Record<string, WrittenArticle>>({});
   const [writingArticle, setWritingArticle] = useState<string | null>(null);
   const [writeError, setWriteError] = useState<string | null>(null);
+
+  /* Load persisted articles from disk on mount */
+  useEffect(() => {
+    fetch("/api/blog-articles")
+      .then((res) => res.json())
+      .then((data) => {
+        if (data.articles && Object.keys(data.articles).length > 0) {
+          setWrittenArticles(data.articles);
+        }
+      })
+      .catch((err) => console.error("Failed to load persisted articles:", err));
+  }, []);
 
   const writeArticle = useCallback(async (article: { title: string; keyword: string; cluster: string; funnel: string; brief: string; outline: string[]; internalLinks: string[]; cta: string; wordCount: string }) => {
     setWritingArticle(article.title);
@@ -114,13 +166,19 @@ export default function ProjectBrief() {
         throw new Error((data as { error?: string }).error || "Failed to write article");
       }
       const data = await res.json();
+      const writtenAt = new Date().toISOString();
+      const markdown = data.result.markdown;
       setWrittenArticles((prev) => ({
         ...prev,
-        [article.title]: {
-          markdown: data.result.markdown,
-          writtenAt: new Date().toISOString(),
-        },
+        [article.title]: { markdown, writtenAt, source: "simple" },
       }));
+
+      // Persist to disk (fire-and-forget)
+      fetch("/api/blog-articles", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title: article.title, markdown, writtenAt, source: "simple" }),
+      }).catch((err) => console.error("Failed to persist article:", err));
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to write article";
       console.error("Article writing failed:", err);
@@ -131,103 +189,18 @@ export default function ProjectBrief() {
   }, []);
 
   /* ─── Notion push hooks (stay in parent so localStorage persistence survives tab switches) ─── */
-  const getVideoPayload = useCallback((video: typeof videos[0]) => ({ video }), []);
-  const getVideoId = useCallback((video: typeof videos[0]) => video.n, []);
-  const socialNotion = useNotionPush({
-    storageKey: "pushedToNotion",
-    apiRoute: "/api/notion",
-    getId: getVideoId,
-    getPayload: getVideoPayload,
-  });
-
-  const getAdPayload = useCallback((ad: typeof ads[0]) => ({ ad }), []);
-  const getAdId = useCallback((ad: typeof ads[0]) => ad.number, []);
-  const adNotion = useNotionPush({
-    storageKey: "pushedAdsToNotion",
-    apiRoute: "/api/notion-ad",
-    getId: getAdId,
-    getPayload: getAdPayload,
-  });
-
-  const getRedditPayload = useCallback((strategy: { id: number; title: string; subreddit: string; approach: string; risk: string; status: string; owner: string }) => ({ strategy }), []);
-  const getRedditId = useCallback((strategy: { id: number }) => strategy.id, []);
-  const redditNotion = useNotionPush({
-    storageKey: "pushedRedditToNotion",
-    apiRoute: "/api/notion-reddit",
-    getId: getRedditId,
-    getPayload: getRedditPayload,
-  });
-
-  const getArticlePayload = useCallback((article: { title: string; keyword: string; cluster: string; funnel: string; owner: string; brief: string; outline: string[]; internalLinks: string[]; cta: string; wordCount: string }) => ({ article }), []);
-  const getArticleId = useCallback((article: { title: string }) => article.title, []);
-  const blogNotion = useNotionPush({
-    storageKey: "pushedBlogToNotion",
-    apiRoute: "/api/notion-blog",
-    getId: getArticleId,
-    getPayload: getArticlePayload,
-    onPushSuccess: (id) => setSeoArticleStatuses(prev => ({ ...prev, [String(id)]: "Drafting" })),
-  });
+  const socialNotion = useNotionPush({ storageKey: "pushedToNotion", apiRoute: "/api/notion", getId: getVideoId, getPayload: getVideoPayload });
+  const adNotion = useNotionPush({ storageKey: "pushedAdsToNotion", apiRoute: "/api/notion-ad", getId: getAdId, getPayload: getAdPayload });
+  const redditNotion = useNotionPush({ storageKey: "pushedRedditToNotion", apiRoute: "/api/notion-reddit", getId: getRedditId, getPayload: getRedditPayload });
+  const blogNotion = useNotionPush({ storageKey: "pushedBlogToNotion", apiRoute: "/api/notion-blog", getId: getArticleId, getPayload: getArticlePayload, onPushSuccess: (id) => setSeoArticleStatuses(prev => ({ ...prev, [String(id)]: "Drafting" })) });
+  const staticsNotion = useNotionPush({ storageKey: "pushedStaticsToNotion", apiRoute: "/api/notion-static", getId: getStaticId, getPayload: getStaticPayload });
 
   /* ─── Concept agent hooks (stay in parent so override state survives tab switches) ─── */
-  const getVideoN = useCallback((v: typeof videos[0]) => v.n, []);
-  const getAgentFields = useCallback((result: Record<string, unknown>) => ({
-    title: result.title as string,
-    hook: result.hook as string,
-    desc: result.desc as string,
-    goal: result.goal as string,
-  }), []);
-  const conceptAgent = useConceptAgent({
-    apiRoute: "/api/concept-agent",
-    getId: getVideoN,
-    getFields: getAgentFields,
-  });
-
-  const getAdNumber = useCallback((ad: Record<string, unknown>) => ad.number as string, []);
-  const getAdAgentFields = useCallback((result: Record<string, unknown>) => ({
-    headline: result.headline as string,
-    sub: result.sub as string,
-    concept: result.concept as string,
-    visual: result.visual as string,
-    cta: result.cta as string,
-  }), []);
-  const adConceptAgent = useConceptAgent<Record<string, unknown>, string>({
-    apiRoute: "/api/content-agent",
-    getId: getAdNumber,
-    getFields: getAdAgentFields,
-    payloadKey: "ad",
-    responseKey: "result",
-    extraPayload: AD_EXTRA_PAYLOAD,
-  });
-
-  const getBlogId = useCallback((a: Record<string, unknown>) => a.title as string, []);
-  const getBlogAgentFields = useCallback((result: Record<string, unknown>) => ({
-    title: result.title as string,
-    brief: result.brief as string,
-    outline: result.outline as string[],
-    cta: result.cta as string,
-  }), []);
-  const blogConceptAgent = useConceptAgent<Record<string, unknown>, string>({
-    apiRoute: "/api/content-agent",
-    getId: getBlogId,
-    getFields: getBlogAgentFields,
-    payloadKey: "blog",
-    responseKey: "result",
-    extraPayload: BLOG_EXTRA_PAYLOAD,
-  });
-
-  const getRedditAgentId = useCallback((s: Record<string, unknown>) => s.id as number, []);
-  const getRedditAgentFields = useCallback((result: Record<string, unknown>) => ({
-    title: result.title as string,
-    approach: result.approach as string,
-  }), []);
-  const redditConceptAgent = useConceptAgent<Record<string, unknown>, number>({
-    apiRoute: "/api/content-agent",
-    getId: getRedditAgentId,
-    getFields: getRedditAgentFields,
-    payloadKey: "reddit",
-    responseKey: "result",
-    extraPayload: REDDIT_EXTRA_PAYLOAD,
-  });
+  const conceptAgent = useConceptAgent({ apiRoute: "/api/concept-agent", getId: getVideoN, getFields: getAgentFields });
+  const adConceptAgent = useConceptAgent<Record<string, unknown>, string>({ apiRoute: "/api/content-agent", getId: getAdNumber, getFields: getAdAgentFields, payloadKey: "ad", responseKey: "result", extraPayload: AD_EXTRA_PAYLOAD });
+  const blogConceptAgent = useConceptAgent<Record<string, unknown>, string>({ apiRoute: "/api/content-agent", getId: getBlogId, getFields: getBlogAgentFields, payloadKey: "blog", responseKey: "result", extraPayload: BLOG_EXTRA_PAYLOAD });
+  const redditConceptAgent = useConceptAgent<Record<string, unknown>, number>({ apiRoute: "/api/content-agent", getId: getRedditAgentId, getFields: getRedditAgentFields, payloadKey: "reddit", responseKey: "result", extraPayload: REDDIT_EXTRA_PAYLOAD });
+  const zaraFeedback = useZaraFeedback();
 
   /* ─── Render ─── */
   return (
@@ -285,14 +258,15 @@ export default function ProjectBrief() {
         <div style={{ display: activeSection === "overview" ? "block" : "none" }}><SectionErrorBoundary name="Overview"><OverviewSection /></SectionErrorBoundary></div>
         <div style={{ display: activeSection === "metrics" ? "block" : "none" }}><SectionErrorBoundary name="Intelligence"><MetricsSection /></SectionErrorBoundary></div>
         <div style={{ display: activeSection === "brand" ? "block" : "none" }}><SectionErrorBoundary name="Brand System"><BrandSection /></SectionErrorBoundary></div>
-        <div style={{ display: activeSection === "social" ? "block" : "none" }}><SectionErrorBoundary name="Organic Social"><SocialSection socialNotion={socialNotion} conceptAgent={conceptAgent} /></SectionErrorBoundary></div>
-        <div style={{ display: activeSection === "reddit" ? "block" : "none" }}><SectionErrorBoundary name="Reddit"><RedditSection redditNotion={redditNotion} redditConceptAgent={redditConceptAgent} /></SectionErrorBoundary></div>
-        <div style={{ display: activeSection === "ads" ? "block" : "none" }}><SectionErrorBoundary name="Ad Creative"><AdsSection adNotion={adNotion} adConceptAgent={adConceptAgent} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "social" ? "block" : "none" }}><SectionErrorBoundary name="Organic Social"><SocialSection socialNotion={socialNotion} conceptAgent={conceptAgent as ConceptAgentProp} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "statics" ? "block" : "none" }}><SectionErrorBoundary name="Social Statics"><StaticsSection staticsNotion={staticsNotion} zaraFeedback={zaraFeedback} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "reddit" ? "block" : "none" }}><SectionErrorBoundary name="Reddit"><RedditSection redditNotion={redditNotion} redditConceptAgent={redditConceptAgent as ConceptAgentProp<number>} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "ads" ? "block" : "none" }}><SectionErrorBoundary name="Ad Creative"><AdsSection adNotion={adNotion} adConceptAgent={adConceptAgent as ConceptAgentProp<string>} /></SectionErrorBoundary></div>
         <div style={{ display: activeSection === "landing" ? "block" : "none" }}><SectionErrorBoundary name="Landing Pages"><LandingSection /></SectionErrorBoundary></div>
         <div style={{ display: activeSection === "seo" ? "block" : "none" }}><SectionErrorBoundary name="SEO"><SeoSection /></SectionErrorBoundary></div>
-        <div style={{ display: activeSection === "blog" ? "block" : "none" }}><SectionErrorBoundary name="Blog Content"><BlogSection blogNotion={blogNotion} blogConceptAgent={blogConceptAgent} seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} writtenArticles={writtenArticles} writingArticle={writingArticle} writeError={writeError} onWriteArticle={writeArticle} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "blog" ? "block" : "none" }}><SectionErrorBoundary name="Blog Content"><BlogSection blogNotion={blogNotion} blogConceptAgent={blogConceptAgent as ConceptAgentProp<string>} seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} writtenArticles={writtenArticles} writingArticle={writingArticle} writeError={writeError} onWriteArticle={writeArticle} /></SectionErrorBoundary></div>
         <div style={{ display: activeSection === "automations" ? "block" : "none" }}><SectionErrorBoundary name="Automations"><AutomationsSection /></SectionErrorBoundary></div>
-        <div style={{ display: activeSection === "workflows" ? "block" : "none" }}><SectionErrorBoundary name="Workflows"><WorkflowsSection seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} /></SectionErrorBoundary></div>
+        <div style={{ display: activeSection === "workflows" ? "block" : "none" }}><SectionErrorBoundary name="Workflows"><WorkflowsSection seoArticleStatuses={seoArticleStatuses} setSeoArticleStatuses={setSeoArticleStatuses} setWrittenArticles={setWrittenArticles} /></SectionErrorBoundary></div>
         <div style={{ display: activeSection === "employees" ? "block" : "none" }}><SectionErrorBoundary name="Employees"><EmployeesSection /></SectionErrorBoundary></div>
 
         {/* Footer */}

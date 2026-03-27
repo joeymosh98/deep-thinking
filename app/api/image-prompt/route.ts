@@ -1,9 +1,10 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextRequest, NextResponse } from "next/server";
-import { IRIS_IDENTITY, IRIS_MODEL } from "../lib/iris-prompt";
+import { loadSkill } from "../lib/skill-loader";
 import { extractJson } from "../lib/extract-json";
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const iris = loadSkill("iris");
 
 const PLACEMENT_CONTEXTS: Record<string, string> = {
   ad: `You are writing a prompt for an ad image.
@@ -89,7 +90,7 @@ export async function POST(req: NextRequest) {
     }
 
     const placementContext = PLACEMENT_CONTEXTS[mode];
-    const systemPrompt = `${IRIS_IDENTITY}
+    const systemPrompt = `${iris.identity}
 
 ---
 
@@ -100,7 +101,7 @@ ${placementContext}`;
     const userPrompt = buildUserPrompt(mode, body);
 
     const message = await anthropic.messages.create({
-      model: IRIS_MODEL,
+      model: iris.model,
       max_tokens: 1024,
       system: systemPrompt,
       messages: [{ role: "user", content: userPrompt }],

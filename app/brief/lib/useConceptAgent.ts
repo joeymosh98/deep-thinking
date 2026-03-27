@@ -97,3 +97,19 @@ export function useConceptAgent<T extends Record<string, unknown>, ID extends st
 
   return { open, setOpen, loading, feedback, setFeedback, overrides, run, apply, error };
 }
+
+export type ConceptAgentReturn<T extends Record<string, unknown>, ID extends string | number = number> = ReturnType<typeof useConceptAgent<T, ID>>;
+
+/** Simplified shape for passing concept agents as props — avoids complex generic variance issues */
+export interface ConceptAgentProp<ID extends string | number = number> {
+  open: ID | null;
+  setOpen: (id: ID | null) => void;
+  loading: ID | null;
+  feedback: string;
+  setFeedback: (v: string) => void;
+  overrides: Record<string | number, Record<string, string | string[]>>;
+  run: (item: Record<string, unknown>, mode: string, feedbackText?: string) => Promise<void>;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  apply: (item: any) => any;
+  error: string | null;
+}

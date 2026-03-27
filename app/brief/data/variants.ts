@@ -32,12 +32,12 @@ export const variants: Variant[] = [
 ];
 
 export const landingSections: LandingSection[] = [
-  { n: "01", t: "Hero + PLG form" },
-  { n: "02", t: "Empathy / Problem" },
-  { n: "03", t: "How it works" },
-  { n: "04", t: "Resource showcase" },
-  { n: "05", t: "The comparison" },
-  { n: "06", t: "Subject expansion" },
-  { n: "07", t: "Pricing" },
-  { n: "08", t: "Final CTA" },
+  { number: "01", title: "Hero + PLG form" },
+  { number: "02", title: "Empathy / Problem" },
+  { number: "03", title: "How it works" },
+  { number: "04", title: "Resource showcase" },
+  { number: "05", title: "The comparison" },
+  { number: "06", title: "Subject expansion" },
+  { number: "07", title: "Pricing" },
+  { number: "08", title: "Final CTA" },
 ];

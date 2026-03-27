@@ -1,16 +1,8 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { NextRequest, NextResponse } from "next/server";
-import { ATLAS_IDENTITY, ATLAS_MODEL } from "../../lib/atlas-prompt";
-import { extractJson } from "../../lib/extract-json";
+import { callEmployeeJson } from "../../lib/call-employee";
+import { createRouteHandler } from "../../lib/route-handler";
 import { VALID_INTERNAL_PAGES } from "../../lib/strip-links";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-const SYSTEM_PROMPT = `${ATLAS_IDENTITY}
-
----
-
-## CURRENT TASK: Blog SEO Content Plan
+const TASK = `Blog SEO Content Plan
 
 You are creating an optimized content plan for a blog article. You've already reviewed the SEO landscape (the review data is provided). Now produce a concrete, executable plan that the content writer can follow to write an SEO-optimized article.
 
@@ -25,32 +17,30 @@ Task-specific rules:
 - NEVER include external links to any domain other than tutero.com
 - This plan is the single source of truth for the writer — make it complete`;
 
-export async function POST(req: NextRequest) {
-  try {
-    if (!process.env.ANTHROPIC_API_KEY) {
-      return NextResponse.json({ error: "ANTHROPIC_API_KEY not configured" }, { status: 500 });
-    }
-
-    const { article, seoReview } = await req.json();
-    if (!article?.title) {
-      return NextResponse.json({ error: "Missing article data" }, { status: 400 });
+export const POST = createRouteHandler({
+  name: "seo-plan",
+  handler: async (body) => {
+    const { article, seoReview } = body;
+    if (!(article as Record<string, unknown>)?.title) {
+      throw new Error("Missing article data");
     }
     if (!seoReview) {
-      return NextResponse.json({ error: "Missing SEO review data" }, { status: 400 });
+      throw new Error("Missing SEO review data");
     }
+    const a = article as Record<string, string | string[]>;
 
     const userPrompt = `Create an optimized SEO content plan for this article.
 
 ARTICLE BRIEF:
-Title: "${article.title}"
-Target keyword: "${article.keyword}"
-Cluster: ${article.cluster}
-Funnel stage: ${article.funnel}
-Target word count: ${article.wordCount}
-Brief: ${article.brief}
+Title: "${a.title}"
+Target keyword: "${a.keyword}"
+Cluster: ${a.cluster}
+Funnel stage: ${a.funnel}
+Target word count: ${a.wordCount}
+Brief: ${a.brief}
 Original outline:
-${((article.outline ?? []) as string[]).map((h: string, i: number) => `  ${i + 1}. ${h}`).join("\n")}
-CTA: "${article.cta}"
+${((a.outline ?? []) as string[]).map((h: string, i: number) => `  ${i + 1}. ${h}`).join("\n")}
+CTA: "${a.cta}"
 
 SEO REVIEW DATA:
 ${JSON.stringify(seoReview, null, 2)}
@@ -95,27 +85,17 @@ Produce an optimized content plan. Return ONLY valid JSON (no explanatory text, 
   }
 }`;
 
-    const message = await anthropic.messages.create({
-      model: ATLAS_MODEL,
-      max_tokens: 8192,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userPrompt }],
+    const { data: result } = await callEmployeeJson<{ metaDescription?: string; optimizedOutline?: unknown[]; keywordPlacements?: Record<string, unknown>; hTagStructure?: Record<string, unknown>; internalLinkingPlan?: unknown[]; writingGuidance?: Record<string, unknown> }>({
+      employee: "atlas",
+      task: TASK,
+      userPrompt,
+      maxTokens: 8192,
+      context: "seo-plan",
     });
 
-    if (message.stop_reason === "max_tokens") {
-      console.warn("[seo-plan] Response truncated (max_tokens hit)");
-    }
-    const text = message.content[0].type === "text" ? message.content[0].text : "";
-    const result = extractJson<{ metaDescription?: string; optimizedOutline?: unknown[]; keywordPlacements?: Record<string, unknown>; hTagStructure?: Record<string, unknown>; internalLinkingPlan?: unknown[]; writingGuidance?: Record<string, unknown> }>(text, "seo-plan");
-
-    return NextResponse.json({
-      success: true,
+    return {
       summary: result.metaDescription || "SEO plan created",
       data: result,
-    });
-  } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : "Unknown error";
-    console.error("Auto-blog seo-plan failed:", msg);
-    return NextResponse.json({ error: msg }, { status: 500 });
-  }
-}
+    };
+  },
+});

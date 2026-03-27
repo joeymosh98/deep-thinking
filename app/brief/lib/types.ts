@@ -1,6 +1,11 @@
 export type PushState = "pushing" | "done" | "error";
 
-export type SectionId = "overview" | "metrics" | "brand" | "social" | "reddit" | "ads" | "landing" | "seo" | "blog" | "automations" | "workflows" | "employees";
+export type SectionId = "overview" | "metrics" | "brand" | "social" | "statics" | "reddit" | "ads" | "landing" | "seo" | "blog" | "automations" | "workflows" | "employees";
+
+/* ─── Status unions ─── */
+export type StaticStatus = "Idea" | "Drafting" | "Review" | "Approved" | "Published";
+export type RedditRisk = "Low" | "Medium" | "High";
+export type VariantStatus = "draft" | "live" | "paused";
 
 export type Ad = {
   number: string;
@@ -17,7 +22,7 @@ export type Ad = {
 };
 
 export type Video = {
-  n: number;
+  number: number;
   week: string;
   pillar: string;
   format: string;
@@ -27,6 +32,31 @@ export type Video = {
   duration: string;
   platform: string;
   goal: string;
+};
+
+export type CarouselPage = {
+  pageNumber: number;
+  copy: string;
+  visualDirection: string;
+  cta: string;
+};
+
+export type SocialStatic = {
+  id: string;
+  title: string;
+  copy: string;
+  visualDirection: string;
+  platforms: ("Instagram" | "TikTok" | "LinkedIn")[];
+  format: "Static" | "Carousel" | "Thumbnail";
+  dimensions: string;
+  pairedVideo: number | null;
+  status: StaticStatus;
+  owner: string;
+  tags: string[];
+  bg: "light" | "dark";
+  cta: string;
+  caption: string;
+  pages?: CarouselPage[];
 };
 
 export type BlogArticle = {
@@ -45,6 +75,7 @@ export type BlogArticle = {
 export type WrittenArticle = {
   markdown: string;
   writtenAt: string;
+  source?: "simple" | "pipeline";
 };
 
 export type RedditStrategy = {
@@ -62,12 +93,12 @@ export type Variant = {
   route: string;
   name: string;
   desc: string;
-  status: string;
+  status: VariantStatus;
 };
 
 export type LandingSection = {
-  n: string;
-  t: string;
+  number: string;
+  title: string;
 };
 
 export type TeamMember = {
@@ -76,10 +107,10 @@ export type TeamMember = {
 };
 
 export type SeoKeyword = {
-  kw: string;
-  vol: string;
+  keyword: string;
+  volume: string;
   intent: string;
-  diff: string;
+  difficulty: string;
   cluster: string;
   target: string;
 };
@@ -110,6 +141,14 @@ export type Capability = {
   apiRoutes: { route: string; description: string }[];
 };
 
+export type SkillFileInfo = {
+  relativePath: string;
+  displayName: string;
+  sizeBytes: number;
+  sections: string[];
+  isShared: boolean;
+};
+
 export type Employee = {
   name: string;
   role: string;
@@ -120,7 +159,7 @@ export type Employee = {
   // Digital employee details
   model?: string;
   capabilities?: Capability[];
-  systemPrompt?: string;
+  skillKey?: string;
 };
 
 export type ColorPair = {

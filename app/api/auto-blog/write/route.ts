@@ -1,15 +1,8 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { NextRequest, NextResponse } from "next/server";
-import { NOVA_IDENTITY, NOVA_MODEL } from "../../lib/nova-prompt";
+import { callEmployee } from "../../lib/call-employee";
+import { createRouteHandler } from "../../lib/route-handler";
 import { stripLinks, VALID_INTERNAL_PAGES } from "../../lib/strip-links";
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
-
-const SYSTEM_PROMPT = `${NOVA_IDENTITY}
-
----
-
-## CURRENT TASK: Blog Writing (Autonomous Pipeline)
+const TASK = `Blog Writing (Autonomous Pipeline)
 
 You are writing a full SEO blog article for tutero.ai as part of an autonomous pipeline. Atlas (our SEO strategist) has already reviewed the SEO landscape and created an optimized content plan. You must follow that plan precisely while making the content sing in tutero.ai's voice.
 
@@ -27,27 +20,25 @@ Task-specific rules:
 - Do NOT wrap output in code fences. Return raw Markdown only.
 - Do NOT return JSON. Return the article as plain Markdown text.`;
 
-export async function POST(req: NextRequest) {
-  try {
-    if (!process.env.ANTHROPIC_API_KEY) {
-      return NextResponse.json({ error: "ANTHROPIC_API_KEY not configured" }, { status: 500 });
+export const POST = createRouteHandler({
+  name: "write",
+  handler: async (body) => {
+    const { article, seoPlan } = body;
+    if (!(article as Record<string, unknown>)?.title) {
+      throw new Error("Missing article data");
     }
-
-    const { article, seoPlan } = await req.json();
-    if (!article?.title) {
-      return NextResponse.json({ error: "Missing article data" }, { status: 400 });
-    }
+    const a = article as Record<string, string | string[]>;
 
     const userPrompt = `Write the FULL article as **Markdown**. This is the complete, publish-ready article.
 
 ARTICLE BRIEF:
-Title: "${article.title}"
-Target keyword: "${article.keyword}"
-Cluster: ${article.cluster}
-Funnel stage: ${article.funnel}
-Target word count: ${article.wordCount}
-Brief: ${article.brief}
-CTA: "${article.cta}"
+Title: "${a.title}"
+Target keyword: "${a.keyword}"
+Cluster: ${a.cluster}
+Funnel stage: ${a.funnel}
+Target word count: ${a.wordCount}
+Brief: ${a.brief}
+CTA: "${a.cta}"
 
 SEO CONTENT PLAN (follow this precisely):
 ${JSON.stringify(seoPlan, null, 2)}
@@ -64,28 +55,20 @@ IMPORTANT:
 - End with the CTA naturally integrated.
 - Return raw Markdown only — no JSON, no code fences.`;
 
-    const message = await anthropic.messages.create({
-      model: NOVA_MODEL,
-      max_tokens: 16000,
-      system: SYSTEM_PROMPT,
-      messages: [{ role: "user", content: userPrompt }],
+    const { text } = await callEmployee({
+      employee: "nova",
+      task: TASK,
+      userPrompt,
+      maxTokens: 16000,
+      context: "write",
     });
 
-    if (message.stop_reason === "max_tokens") {
-      console.warn("[write] Response truncated (max_tokens hit)");
-    }
-    const text = message.content[0].type === "text" ? message.content[0].text : "";
     const markdown = stripLinks(text.trim());
     const wordCount = markdown.split(/\s+/).length;
 
-    return NextResponse.json({
-      success: true,
+    return {
       summary: `Draft complete — ${wordCount} words`,
       data: { markdown, wordCount },
-    });
-  } catch (error: unknown) {
-    const msg = error instanceof Error ? error.message : "Unknown error";
-    console.error("Auto-blog write failed:", msg);
-    return NextResponse.json({ error: msg }, { status: 500 });
-  }
-}
+    };
+  },
+});
